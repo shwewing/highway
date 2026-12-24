@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ハイウェイ先読み</title>
+<title>高速道路ナビゲーション</title>
 <meta name="claude:search" content="高速道路の進行方向にあるIC・JCT・SA・PAまでの距離と到着時刻、渋滞・規制、天気、給油価格を表示する車載用アプリ。上部に電光掲示板風の表示があり、情報を交互に出す。出発地と行き先を選んでルートを決めると、トンネルの多い都市高速でもその道に沿って表示する。カーナビのハイウェイモードに近い。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,24 +89,24 @@ button { cursor: pointer; }
 .board__road::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 34px; width: 3px; background: repeating-linear-gradient(to bottom, var(--lane) 0 13px, transparent 13px 27px); opacity: .85; }
 .board__car { position: absolute; z-index: 3; left: 0; bottom: 5px; width: var(--roadw); height: 30px; display: grid; place-items: center; pointer-events: none; }
 .board__car svg { height: 100%; filter: drop-shadow(0 0 2px rgb(0 0 0 / .6)); }
-.ahead { position: relative; list-style: none; margin: 0; padding: 0 0 38px; height: 100%; display: flex; flex-direction: column-reverse; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; --u: calc((100cqh - 53px) / (var(--rows) + 1.05)); }
+.ahead { position: relative; list-style: none; margin: 0; padding: 0 0 38px; height: 100%; display: flex; flex-direction: column-reverse; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; --u: calc((100cqh - 53px - var(--evs, 0px)) / (var(--rows) + 1.05)); }
 .ahead::-webkit-scrollbar { display: none; }
-.fac { position: relative; flex: none; height: var(--u); padding-left: calc(var(--roadw) + 8px); --h: var(--u); --p: calc(var(--u) * .5); }
-.fac.is-next { height: calc(var(--u) * 2.05); --h: calc(var(--u) * 2.05); --p: 26px; }
+.fac { --e: 0px; position: relative; flex: none; height: calc(var(--h) + var(--e)); padding-left: calc(var(--roadw) + 8px); --h: var(--u); --p: calc(var(--u) * .5); }
+.fac.has-ev { --e: var(--evh); }
+.fac.is-next { --h: calc(var(--u) * 2.05); --p: 26px; }
 .fac.is-next + .fac { --p: calc(var(--u) * 1.025); }
-.fac__dot { position: absolute; z-index: 2; left: calc(var(--roadw) / 2 - 9px); top: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 3px solid #fff; }
-.is-next .fac__dot { left: calc(var(--roadw) / 2 - 12px); top: calc(50% - 12px); width: 24px; height: 24px; }
-.fac__segs { position: absolute; z-index: 1; left: 3px; width: calc(var(--roadw) - 6px); top: 50%; height: calc(var(--h) * .5 + var(--p)); pointer-events: none; }
+.fac__dot { position: absolute; z-index: 2; left: calc(var(--roadw) / 2 - 9px); top: calc(var(--h) / 2 - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 3px solid #fff; }
+.is-next .fac__dot { left: calc(var(--roadw) / 2 - 12px); top: calc(var(--h) / 2 - 12px); width: 24px; height: 24px; }
+.fac__segs { position: absolute; z-index: 1; left: 3px; width: calc(var(--roadw) - 6px); top: calc(var(--h) / 2); height: calc(var(--h) * .5 + var(--e) + var(--p)); pointer-events: none; }
 .sg { position: absolute; left: 0; right: 0; min-height: 9px; border-radius: 3px; }
-.sg--jam, .sg--acc { background: #e0261b; } .sg--slow { background: #f08a00; } .sg--reg, .sg--tire { background: repeating-linear-gradient(135deg, #f7cf1f 0 7px, #23272a 7px 12px); }
+.sg--jam, .sg--acc { background: #e0261b; } .sg--slow, .sg--haz { background: #f08a00; } .sg--reg, .sg--tire { background: repeating-linear-gradient(135deg, #f7cf1f 0 7px, #23272a 7px 12px); }
 .sg--closed { background: repeating-linear-gradient(135deg, #e0261b 0 7px, #ffffff 7px 13px); }
 .sg--tun { left: 2px; right: 2px; border-radius: 2px; background: rgb(0 0 0 / .55); box-shadow: inset 4px 0 0 #8c989f, inset -4px 0 0 #8c989f; }
-.fac__b { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: calc(clamp(48px, 13cqw, 92px) * var(--scale)) minmax(0, 1fr) auto auto; align-items: center; column-gap: clamp(7px, 1.7cqw, 18px); padding: 0 2px 0 0; border: 0; background: none; text-align: left; border-radius: 10px; }
+.fac__b { position: relative; width: 100%; height: var(--h); display: grid; grid-template-columns: calc(clamp(48px, 13cqw, 92px) * var(--scale)) minmax(0, 1fr) auto auto; align-items: center; column-gap: clamp(7px, 1.7cqw, 18px); padding: 0 2px 0 0; border: 0; background: none; text-align: left; border-radius: 10px; }
 .fac__b:active { background: var(--panel); }
-.fac::after { content: ""; position: absolute; left: calc(var(--roadw) + 8px); right: 0; bottom: 0; border-bottom: 1px solid var(--line); }
+.fac::after { content: ""; position: absolute; left: calc(var(--roadw) + 8px); right: 0; bottom: calc(var(--e) / 2); border-bottom: 1px solid var(--line); }
 .fac.is-next::after { display: none; }
-.ahead:not(.is-peek) .is-out > .fac__b { visibility: hidden; }
-.is-next.has-ev .fac__b { height: calc(100% - 22px); margin-top: 15px; }
+.ahead:not(.is-peek) .is-out > :is(.fac__b, .fac__ev) { visibility: hidden; }
 .tags { display: grid; justify-items: start; gap: 3px; }
 .tag { display: inline-block; white-space: nowrap; text-align: center; color: #fff; background: var(--tc); border-radius: 5px; padding: .34em .46em .28em; font: 700 calc(clamp(14px, min(var(--u, 80px) * .2, 3.7cqw), 26px) * var(--scale))/1 var(--f-ja); }
 .tag--ic { --tc: var(--ic); } .tag--sic { --tc: var(--sic); } .tag--sa { --tc: var(--sa); } .tag--pa { --tc: var(--pa); } .tag--tb { --tc: var(--tb); } .tag--exit { --tc: var(--exit); } .tag--jct { --tc: var(--jct); color: var(--jct-ink); }
@@ -126,7 +126,7 @@ button { cursor: pointer; }
 .fac__d i { font-style: normal; font-weight: 600; font-size: calc(clamp(15px, min(var(--u) * .22, 4.4cqw), 30px) * var(--scale)); margin-left: .12em; }
 .fac__e { display: block; margin-top: .2em; color: var(--ink-3); font: 600 calc(clamp(14px, min(var(--u) * .19, 4cqw), 24px) * var(--scale))/1.15 var(--f-num); }
 /* いちばん近い施設は、案内標識の見た目で大きく */
-.is-next .fac__b { height: calc(100% - 12px); margin-top: 4px; padding: 0 clamp(14px, 3cqw, 32px); border-radius: 12px; background: var(--sc, var(--sign)); color: #fff; box-shadow: inset 0 0 0 4px var(--sc, var(--sign)), inset 0 0 0 7px #fff; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: clamp(9px, 2cqw, 24px); }
+.is-next .fac__b { height: calc(var(--h) - 12px); margin: 4px 0 8px; padding: 0 clamp(14px, 3cqw, 32px); border-radius: 12px; background: var(--sc, var(--sign)); color: #fff; box-shadow: inset 0 0 0 4px var(--sc, var(--sign)), inset 0 0 0 7px #fff; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: clamp(9px, 2cqw, 24px); }
 .is-next.t-sa, .is-next.t-pa { --sc: #0b4f9c; } .is-next.t-tb { --sc: #4b555b; }
 .is-next .tag { background: #fff; color: var(--sc, var(--sign)); font-size: calc(clamp(15px, min(var(--u) * .27, 4.6cqw), 32px) * var(--scale)); }
 .is-next .tag--jct { background: var(--jct); color: var(--jct-ink); }
@@ -149,10 +149,9 @@ button { cursor: pointer; }
   .is-next .fac__e { font-size: max(14px, min(var(--u) * .28, var(--u) * .25 * var(--scale), 5.4cqw * var(--scale), 26px * var(--scale))); }
   .fac:not(.is-next) .fac__a { flex-direction: column; gap: 3px; } .fac:not(.is-next) .amen { width: clamp(20px, var(--u) * .25, 26px); }
 }
-.fac__ev { position: absolute; z-index: 2; left: calc(var(--roadw) + 4px); bottom: 0; transform: translateY(50%); display: flex; gap: 5px; align-items: center; padding: 0 4px; background: var(--bg); border-radius: 5px; font-size: calc(clamp(13.5px, min(var(--u) * .175, 3.7cqw), 21px) * var(--scale)); color: var(--ink-2); white-space: nowrap; }
-.is-next > .fac__ev { transform: translateY(84%); }
+.fac__ev { position: absolute; z-index: 2; left: calc(var(--roadw) + 4px); bottom: 0; height: var(--e); display: flex; gap: 5px; align-items: center; padding: 0 4px; background: var(--bg); font-size: var(--evf, 15px); color: var(--ink-2); white-space: nowrap; }
 .ev { flex: none; display: inline-block; font-weight: 700; line-height: 1.3; padding: .1em .48em; border-radius: 4px; white-space: nowrap; }
-.ev--jam, .ev--closed, .ev--acc { background: #c9241a; color: #fff; } .ev--slow, .ev--tire { background: #ee8b00; color: #1b1000; }
+.ev--jam, .ev--closed, .ev--acc { background: #c9241a; color: #fff; } .ev--slow, .ev--tire, .ev--haz { background: #ee8b00; color: #1b1000; }
 .ev--reg, .ev--ramp { background: #f4cf2a; color: #1b1600; } .ev--etc { background: var(--panel-2); color: var(--ink); } .ev--tun { background: #56626a; color: #fff; } .ev--ok { background: none; color: var(--good); padding-inline: 0; }
 .ahead__empty { margin: auto 0; padding: 0 8px 0 calc(var(--roadw) + 14px); color: var(--ink-2); font-size: calc(var(--fs) * 1.15); line-height: 1.6; }
 .back { position: absolute; z-index: 4; right: 0; bottom: 8px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 26px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: calc(var(--fs) * 1.05); box-shadow: 0 3px 12px rgb(0 0 0 / .35); }
@@ -160,7 +159,7 @@ button { cursor: pointer; }
 /* ---------- 店・ブランドの札 ---------- */
 .brand { flex: none; display: inline-block; white-space: nowrap; font-weight: 700; font-size: .92em; line-height: 1.25; padding: .1em .42em; border-radius: 4px; background: var(--panel-2); color: var(--ink); }
 .more { flex: none; opacity: .85; }
-.crowd { flex: none; font-weight: 700; border-radius: 4px; padding: .1em .45em; line-height: 1.25; } .crowd--0 { background: #14804a; color: #fff; } .crowd--1 { background: #ee8b00; color: #1b1000; } .crowd--2 { background: #c9241a; color: #fff; }
+.crowd { flex: none; font-weight: 700; border-radius: 4px; padding: .1em .45em; line-height: 1.25; } .crowd--0 { background: #14804a; color: #fff; } .crowd--1 { background: #ee8b00; color: #1b1000; } .crowd--2, .crowd--3 { background: #c9241a; color: #fff; }
 
 /* ---------- 次の休憩・給油 ---------- */
 .cards { grid-area: cards; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-top: 8px; min-height: 0; } .cards.is-one { grid-template-columns: minmax(0, 1fr); }
@@ -260,6 +259,11 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
 .pick svg, .hit svg { width: 22px; height: 22px; color: var(--ink-3); }
 .cand { width: 100%; margin: 10px 0; padding: 13px 15px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); text-align: left; } .cand[aria-pressed="true"] { border-color: var(--sign); box-shadow: inset 0 0 0 1px var(--sign); }
 .cand__r { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 700; font-size: 17px; line-height: 1.4; } .cand__r > span { display: inline-flex; align-items: center; gap: 7px; min-width: 0; } .cand__r .shield { font-size: 16px; } .cand__v { display: block; margin: 5px 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); } .cand__s { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font: 700 23px/1.2 var(--f-num); } .cand__s small { font: 400 15px/1.3 var(--f-ja); color: var(--ink-2); } .cand .ev { font-size: 14px; }
+.lst { display: grid; grid-template-columns: 4.4em minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; width: 100%; min-height: 68px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; } .lst:active { background: var(--panel); }
+.lst__d { font: 700 25px/1 var(--f-num); white-space: nowrap; } .lst__d i { font-style: normal; font-size: .6em; margin-left: .1em; } .lst__d small { display: block; margin-top: 5px; font: 600 15px/1 var(--f-num); color: var(--ink-2); }
+.lst__m { display: grid; gap: 6px; min-width: 0; } .lst__m b { font-size: 19px; line-height: 1.3; } .lst__c { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; font-size: 15px; color: var(--ink-2); } .lst__c b { font-size: 15px; } .lst .amen { width: 25px; }
+.lst__p { font: 700 27px/1 var(--f-num); text-align: right; white-space: nowrap; } .lst__p i { font: 700 14px/1 var(--f-ja); } .lst__p small { display: block; margin-top: 5px; font: 700 13px/1.2 var(--f-ja); color: var(--good); } .lst__p.is-old { color: var(--warn); }
+.lst__gap { margin: 0; padding: 7px 0; font-size: 15px; font-weight: 700; color: var(--warn); border-bottom: 1px solid var(--line); }
 .toast { position: fixed; inset: auto; margin: 0; border: 0; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); transform: translateX(-50%); box-shadow: 0 0 0 2px var(--bg), 0 4px 16px rgb(0 0 0 / .4); z-index: 10; width: max-content; max-width: min(92vw, 520px); padding: 13px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 16px; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .2s; } .toast.is-on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 @media (min-aspect-ratio: 5/4) and (max-height: 480px) {
@@ -311,7 +315,6 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <div class="field"><span class="field__label">文字の大きさ</span><div class="chips" id="segScale"></div></div>
       <div class="field"><span class="field__label">一度に表示する施設の数（画面が小さいときは自動で減らします）</span><div class="chips" id="segCount"></div></div>
       <div class="field"><span class="field__label">表示する施設</span><div class="chips" id="typeChips"></div></div>
-      <div class="field"><span class="field__label">車の大きさ（SA・PAの混雑表示に使います）</span><div class="chips" id="segCar"></div></div>
       <label class="toggle"><input type="checkbox" id="chkWake"><span>表示中は画面を消さない</span></label>
       <label class="toggle"><input type="checkbox" id="chkWx"><span>この先の天気を表示する</span></label>
       <p class="fine">通信できるときに、この先100kmまでの地点（約5km単位に丸めた位置）を天気予報サービスへ送って取得します。天気 © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>（CC BY 4.0）</p>
@@ -324,7 +327,7 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
     </div></details>
     <details class="sec" id="secTraffic"><summary>交通情報・SA混雑</summary><div>
       <p>JARTICの渋滞・規制と、SA・PAの混雑を、自分のGoogle Apps Script（gas-traffic.gs）を通して取り込みます。個人利用専用です。URLと合言葉は人に教えないでください。</p>
-      <p>混雑が出るのは、名神・新名神・中国道・山陽道・九州道の主なSA・PAです。</p>
+      <p>SA・PAの混雑は、JARTICに情報がある全国の主なSA・PAで出ます。東名・新東名・名神・中央道・東北道・関越道・九州道などです。</p>
       <div class="field"><label class="field__label" for="tfUrl">ウェブアプリのURL</label><input type="url" id="tfUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
       <div class="field"><label class="field__label" for="tfKey">合言葉</label><input type="text" id="tfKey" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="btnrow"><button type="button" class="btn btn--primary" id="btnTf">つながるか確かめる</button></div>
@@ -387,9 +390,9 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <p>現在地と進む向きに合う高速道路の車線を探し、その道をたどって先にある施設を並べています。JCTで行き先を選んでいないときは、同じ路線が続く側へ進むと仮定します。JCTを押すと行き先を選べます。</p>
       <p>一度つかんだ道は、渋滞で止まっても、SA・PAで休んでも、GPSが途切れても表示し続けます。本線から1km以上離れて走り続けたときだけ、トップ画面に戻ります。</p>
       <p>高速道路の真下や真横の一般道を同じ向きに速く走っていると、高速道路にいると判断することがあります。</p>
-      <p>所要時間と到着時刻は、これまでの速さに、交通情報の渋滞・混雑・速度規制を加味した目安です。渋滞の中の速さは仮定（高速道路で時速25km、都市高速で15km）なので、実際とは異なります。</p>
+      <p>掲示板の「◯◯→◯◯」の所要時間は、JARTICの値です。それ以外の所要時間と到着時刻は、これまでの速さに、交通情報の渋滞・混雑・速度規制を加味した目安です。渋滞の中の速さは仮定（高速道路で時速25km、都市高速で15km）なので、実際とは異なります。</p>
       <p>SA・PAの店や設備はOpenStreetMapに登録されているものだけで、載っていない店や閉店した店が残っていることがあります。表示は目安として使い、運転中は画面を注視・操作しないでください。</p>
-      <p class="fine">版：v11（2026-12-25）</p>
+      <p class="fine">版：v14（2026-12-25）</p>
     </div></details>
   </div>
 </dialog>
@@ -1690,7 +1693,7 @@ const HW = (() => {
 
   /* ---------- 設定 ---------- */
   const SKEY = 'hw-sakiyomi.settings.v1';
-  const DEF = { types: { ic: true, sic: true, jct: true, sa: true, pa: true, tb: true, exit: true }, count: 4, scale: 1, theme: 'sun', wake: true, regions: ['all'], endpoint: 'https://overpass-api.de/api/interpreter', simScale: 5, simRoute: '', imu: true, oil: 0, wx: true, tfUrl: '', tfKey: '', gasUrl: '', car: 0, voice: false, routes: [] };
+  const DEF = { types: { ic: true, sic: true, jct: true, sa: true, pa: true, tb: true, exit: true }, count: 4, scale: 1, theme: 'sun', wake: true, regions: ['all'], endpoint: 'https://overpass-api.de/api/interpreter', simScale: 5, simRoute: '', imu: true, oil: 0, wx: true, tfUrl: '', tfKey: '', gasUrl: '', voice: false, routes: [] };
   let S;
   try { const o = JSON.parse(localStorage.getItem(SKEY) || '{}'); S = { ...DEF, ...o, types: { ...DEF.types, ...(o.types || {}) }, routes: Array.isArray(o.routes) ? o.routes : [] }; }
   catch (e) { S = JSON.parse(JSON.stringify(DEF)); }
@@ -1983,7 +1986,7 @@ const HW = (() => {
 
   /* ---------- 交通情報（JARTIC）とSA・PA混雑 ---------- */
   const TF_MAX = 150000, TF_OLD = 15 * 6e4, TF_DEAD = 50 * 6e4;            // 15分で「古い」、50分で使わない
-  const tf = { items: [], sapa: [], sapaTime: 0, time: 0, prefs: [], busy: false, next: 0, asked: 0, err: '', part: [], ver: 0, demoFor: null, need: [], needAt: 0, needKey: null };
+  const tf = { items: [], sapa: [], times: [], time: 0, prefs: [], busy: false, next: 0, asked: 0, err: '', part: [], ver: 0, demoFor: null, need: [], needAt: 0, needKey: null };
   const tfOn = () => demo || (S.tfUrl && S.tfKey);
   const tfTime = s => { const m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], m[4] - 9, +m[5]) : 0; };
   const tfFresh = now => demo || (tf.time && now - tf.time < TF_DEAD);
@@ -2012,11 +2015,12 @@ const HW = (() => {
     tf.busy = true; tf.asked = now; tf.next = now + 5 * 6e4; const prefs = tf.need;
     try {
       const j = await askTraffic(prefs);
-      if (!demo) { tf.items = groupTraffic(j.items); tf.time = tfTime(j.time); tf.prefs = prefs; tf.part = j.errors || []; tf.err = ''; tf.sapa = (j.sapa || []).map(x => ({ k: icKey(x.n), d: x.d, s: x.s, l: x.l, t: x.t || '' })); tf.sapaTime = tf.sapa.length ? now : 0; tf.ver++; }
+      if (!demo) { tf.items = groupTraffic(j.items); tf.time = tfTime(j.time); tf.prefs = prefs; tf.part = j.errors || []; tf.err = ''; tf.times = (j.times || []).map(timeRow).filter(Boolean); tf.sapa = (j.sapa || []).filter(x => x.f != null).map(x => ({ k: icKey(x.n), d: x.d, f: x.f })); tf.ver++; }
     } catch (e) { tf.err = e.name === 'AbortError' ? '時間切れ' : e.message || String(e); tf.next = Date.now() + 2 * 6e4; tf.asked = Date.now() + 6e4; }
     finally { tf.busy = false; render(); }
   }
   /* 同じ場所・同じ向きの渋滞と原因と規制を1件にまとめる */
+  const HAZ = /故障車|落下物|障害物|動物|歩行者/;
   function groupTraffic(items) {
     const m = new Map();
     for (const x of items) {
@@ -2037,9 +2041,9 @@ const HW = (() => {
       g.ramp = !!exit || /方面/.test(g.r) || (ab.length > 1 && ab[0].trim() !== ab[1].trim()); g.rampAt = g.ramp ? exit || tk[1] || '' : '';
       const lim = g.regs.find(r => /キロ規制|タイヤ|チェーン/.test(r)), kph = /(\d+)キロ規制/.exec(lim || ''); g.kph = kph ? Number(kph[1]) : 0;
       const full = g.closed && !g.regs.some(r => /(大型|車種|歩行|二輪).*通行止/.test(r));
-      g.kind = full ? 'closed' : g.isJam ? 'jam' : g.causes.some(c => /事故|火災|逆走/.test(c)) ? 'acc' : g.slow ? 'slow' : /タイヤ|チェーン/.test(lim || '') ? 'tire' : g.regs.some(r => r !== '路肩規制') ? 'reg' : 'etc';
-      g.tag = full ? '通行止め' : g.isJam ? '渋滞' + (g.jam ? ' ' + g.jam : '') : g.kind === 'acc' ? g.causes.find(c => /事故|火災|逆走/.test(c)) : g.slow ? '混雑' + (g.jam ? ' ' + g.jam : '') : lim ? (/タイヤ装着$/.test(lim) ? '冬用タイヤ規制' : lim.replace('キロ規制', 'km/h規制')) : g.causes[0] || g.regs[0] || (g.odd ? '内容不明の情報' : '規制');
-      g.words = g.causes.concat(g.regs).filter(t => t !== g.tag && t !== lim && !(full && t === '通行止')); if (lim && (full || g.isJam || g.slow || g.kind === 'acc')) g.words.push(lim.replace('キロ規制', 'km/h規制'));
+      g.kind = full ? 'closed' : g.isJam ? 'jam' : g.causes.some(c => /事故|火災|逆走/.test(c)) ? 'acc' : g.slow ? 'slow' : /タイヤ|チェーン/.test(lim || '') ? 'tire' : g.causes.some(c => HAZ.test(c)) ? 'haz' : g.regs.some(r => r !== '路肩規制') ? 'reg' : 'etc';
+      g.tag = full ? '通行止め' : g.isJam ? '渋滞' + (g.jam ? ' ' + g.jam : '') : g.kind === 'acc' ? g.causes.find(c => /事故|火災|逆走/.test(c)) : g.slow ? '混雑' + (g.jam ? ' ' + g.jam : '') : g.kind === 'haz' ? g.causes.find(c => HAZ.test(c)) : lim ? (/タイヤ装着$/.test(lim) ? '冬用タイヤ規制' : lim.replace('キロ規制', 'km/h規制')) : g.causes[0] || g.regs[0] || (g.odd ? '内容不明の情報' : '規制');
+      g.words = g.causes.concat(g.regs).filter(t => t !== g.tag && t !== lim && !(full && t === '通行止')); if (lim && (full || g.isJam || g.slow || /acc|haz/.test(g.kind))) g.words.push(lim.replace('キロ規制', 'km/h規制'));
       g.place = g.i.replace(/TN/g, 'トンネル').replace(/BS/g, 'バス停').replace(/~/g, '〜');
       if (g.ramp) {
         const where = tk.slice(1).join(' ') || g.r;
@@ -2093,23 +2097,36 @@ const HW = (() => {
   const farText = (x, adv) => x.a == null ? '場所不明' : x.a - adv <= 0 ? 'この付近' : km(x.a - adv) + '先';
   const minor = x => x.kind === 'etc' || x.kind === 'ramp';
   /* 大事な順：通行止め → 50km以内の渋滞・事故・冬用タイヤ → 近い順の規制 */
-  const rankOf = (x, adv) => x.kind === 'closed' ? 0 : /jam|slow|acc|tire/.test(x.kind) && x.a - adv < 50000 ? 1 : minor(x) ? 3 : 2;
+  const rankOf = (x, adv) => x.kind === 'closed' ? 0 : /jam|slow|acc|tire|haz/.test(x.kind) && x.a - adv < 50000 ? 1 : minor(x) ? 3 : 2;
   const byRank = (list, adv) => list.map(x => ({ x, k: rankOf(x, adv) })).sort((p, q) => p.k - q.k || (p.x.a || 0) - (q.x.a || 0)).map(p => p.x);
-  /* SA・PAの混雑：0=空 1=混雑 2=満車 */
-  const CROWD = ['空き', '混雑', '満車'];
+  /* SA・PAの混雑：0=空 1=混雑 2=満車 3=閉鎖 */
+  const CROWD = ['空き', '混雑', '満車', '閉鎖'];
   /* 名前に上り・下りが付いていないSA・PAは、同じ道の近くの施設から向きを決める */
   function udOf(r) {
     if (r.ud) return r.ud; const v = look ? look.view : trk && trk.view; let b = 0, bd = 40000; if (!v) return 0;
     for (const x of v.rows) if (x.ud && x.route === r.route && Math.abs(x.dist - r.dist) < bd) { bd = Math.abs(x.dist - r.dist); b = x.ud; } return b;
   }
-  const hmOld = (t, now) => { if (!/^\d{4}$/.test(t)) return false; const d = new Date(now + 9 * 36e5), a = (d.getUTCHours() * 60 + d.getUTCMinutes() - (+t.slice(0, 2) * 60 + +t.slice(2)) + 1440) % 1440; return a > 90 && a < 1380; };      // 掲載時刻が90分より前なら使わない
-  function crowdAt(r) {
-    if (!isSA(r)) return null; if (demo) return { あおば: { s: 1, l: 2, t: '' }, こもれび: { s: 0, l: 1, t: '' }, ほたる: { s: 2, l: 2, t: '' } }[r.name] || null;
-    const now = Date.now(); if (!tf.sapaTime || now - tf.sapaTime > 20 * 6e4) return null; const u = udOf(r);
-    const a = tf.sapa.filter(x => x.k === icKey(r.name) && (!u || !DIR_UD[x.d] || DIR_UD[x.d] === u) && !hmOld(x.t, now)); if (!a.length) return null;
-    return !u && a.some(x => x.s !== a[0].s || x.l !== a[0].l) ? null : a[0];                    // 向きが分からず、上下で違うときは出さない
+  function crowdOf(r) {
+    if (!isSA(r)) return null; if (demo) return { あおば: 1, こもれび: 0, ほたる: 2 }[r.name] ?? null;
+    if (!tf.sapa.length || !tfFresh(Date.now())) return null; const u = udOf(r);
+    const a = tf.sapa.filter(x => x.k === icKey(r.name) && (!u || !DIR_UD[x.d] || DIR_UD[x.d] === u)); if (!a.length) return null;
+    return !u && a.some(x => x.f !== a[0].f) ? null : a[0].f;                                    // 向きが分からず、上下で違うときは出さない
   }
-  const crowdOf = r => { const x = crowdAt(r); return x ? (S.car ? x.l : x.s) ?? null : null; };
+  /* JARTICの区間ごとの所要時間（公式）。「不定」は使わない */
+  function timeRow(x) {
+    const p = nk(x.i).split('→'), m = /(?:(\d+)時間)?(?:(\d+)分)?/.exec(nk(x.t)), sec = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 : 0; if (p.length !== 2 || !sec) return null;
+    const c = s => s.split('・')[0]; return { a: c(p[0]), b: c(p[1]), ka: icKey(c(p[0])), kb: icKey(c(p[1])), d: x.d, r: nk(x.r), t: nk(x.t), sec };
+  }
+  /* これから通る区間だけを、近い順に出す。始点はこの先100km以内か、いまいる場所 */
+  function officialTimes(cx) {
+    if (!tf.times.length || !tfOn() || !tfFresh(Date.now())) return []; const v = cx.view, adv = cx.adv, rows = v.rows.filter(r => r.name && r.dist - adv > -300), out = [], q = engine.at(v, adv), seen = new Set();
+    for (const x of tf.times) {
+      const ra = rows.find(r => icKey(r.name) === x.ka); let a = ra ? ra.dist : null; if (a == null && engine.places().some(p => icKey(p.name) === x.ka && HW.distM(p.lat, p.lon, q.lat, q.lon) < 2500)) a = adv;
+      if (a == null || a - adv > 100000) continue; const rb = rows.find(r => r.dist > a + 500 && icKey(r.name) === x.kb), id = x.a + x.b; if (!rb || seen.has(id) || (rb.ud && DIR_UD[x.d] && rb.ud !== DIR_UD[x.d])) continue;
+      seen.add(id); out.push({ ...x, at: a, row: rb, near: a - adv < 2500, late: x.sec > (rb.dist - a) / (75 / 3.6) * 1.6 + 300 });
+    }
+    return out.sort((x, y) => x.at - y.at || x.row.dist - y.row.dist);
+  }
   const crowdEl = c => el('span', 'crowd crowd--' + c, CROWD[c]);
 
   /* 動きを見るための架空の交通情報 */
@@ -2117,7 +2134,8 @@ const HW = (() => {
     const line = (from, to, back) => { const g = []; for (let d = from; d <= to && d < v.reach; d += 250) { const q = engine.at(v, d); g.push([q.lon, q.lat]); } return back ? g.reverse() : g; };
     tf.items = groupTraffic([{ cs: '401', r: 'デモ道', d: '下り', i: 'さくら野ＩＣ付近', j: '2km', g: line(8000, 10000) }, { cs: '31', r: 'デモ道', d: '下り', i: 'さくら野ＩＣ付近', c: '故障車', rd: '追越車線規制', g: line(9800, 10000) },
       { cs: '31', r: 'デモ道', d: '下り', i: 'あおばＳＡ付近', c: '舗装工事', rd: '車線規制', g: line(29000, 31000) }, { cs: '401', r: 'デモ道', d: '上り', i: '反対車線', j: '9km', g: line(12000, 18000, true) },
-      { cs: '45', r: 'デモ道', d: '下り', i: 'かえで町ＩＣ→しおかぜＩＣ', c: '雪', rd: '５０キロ規制', g: line(48500, 62000) }]);
+      { cs: '70', r: 'デモ道', d: '下り', i: 'さくら野ＩＣ→あおばＳＡ', c: '故障車', rd: '規制なし', g: line(20000, 20000) }, { cs: '45', r: 'デモ道', d: '下り', i: 'かえで町ＩＣ→しおかぜＩＣ', c: '雪', rd: '５０キロ規制', g: line(48500, 62000) }]);
+    tf.times = [{ r: 'デモ道', d: '下り', i: 'さくら野ＩＣ→ひばり丘ＪＣＴ', t: '25分' }].map(timeRow);
     tf.ver++; tf.demoFor = engine;
   }
 
@@ -2263,7 +2281,7 @@ const HW = (() => {
     };
   })();
   const T = (t, c) => ({ t, c: c || 'a' });
-  const KC = { closed: 'r', jam: 'r', acc: 'r', tire: 'r', slow: 'a', reg: 'a', ramp: 'a', etc: 'a' };
+  const KC = { closed: 'r', jam: 'r', acc: 'r', tire: 'r', slow: 'a', reg: 'a', haz: 'a', ramp: 'a', etc: 'a' };
   const trimWords = w => w.join('　');
   /* 走っているとき（または出発地点を見ているとき）の掲示 */
   function drivePages(now, cx, tl, evs, w) {
@@ -2284,15 +2302,19 @@ const HW = (() => {
     if (inTun && cx.est) add('tun', [T(tun.name || 'トンネル')], [T('出口まで '), T(km(tun.end - adv), 'g')]);
     const rests = v.rows.filter(r => isSA(r) && r.dist - adv > 200), run = cx.mode === 'live' && drive.start && now - drive.last < 6e5 ? (now - drive.start) / 1000 : 0;
     if (run > 7200 && rests[0]) add('rest', [T('運転 ' + mins(run)), T('　休憩を', 'g')], [T(saLabel(rests[0]), 'g'), T('　' + km(rests[0].dist - adv))]);
-    const crowd = rests.slice(0, 4).map(r => ({ r, c: crowdOf(r) })).filter(x => x.c != null).slice(0, 2), line = x => [T(saLabel(x.r), 'g'), T('　' + CROWD[x.c], 'gar'[x.c])];
+    const crowd = rests.slice(0, 4).map(r => ({ r, c: crowdOf(r) })).filter(x => x.c != null).slice(0, 2), line = x => [T(saLabel(x.r), 'g'), T('　' + CROWD[x.c], 'garr'[x.c])];
     if (crowd.length) add('crowd', line(crowd[0]), crowd[1] && line(crowd[1]));
     /* 所要時間：行き先、JCT、主なIC */
     const js = v.rows.filter(r => r.name && r.dist - adv > 2500 && !r.goal), pick = [], g = v.rows.find(r => r.goal); if (g && g.dist - adv > 500) pick.push(g);
     for (const r of js.filter(r => r.types.includes(3))) if (pick.length < 3) pick.push(r);
     for (const km0 of [40000, 15000, 90000]) { const r = js.filter(r => !pick.includes(r) && !r.types.includes(6)).sort((a, b) => Math.abs(a.dist - adv - km0) - Math.abs(b.dist - adv - km0))[0]; if (r && pick.length < 4) pick.push(r); }
+    const known = new Set(officialTimes(cx).filter(x => x.near).map(x => x.row)); for (let i = pick.length; i--;) if (known.has(pick[i])) pick.splice(i, 1);      // 今の場所からの公式の値があれば、目安は出さない
     pick.sort((a, b) => a.dist - b.dist); const tline = r => { const d = r.dist - adv, late = tl.delay(d) > 240; return [T(label(r), 'g'), T('　' + mins(tl.sec(d)), late ? 'r' : 'a')]; }, times = [];
     if (wide && pick.length > 2) { const j = (a, b) => b ? [...tline(a), T('　　'), ...tline(b)] : tline(a); times.push(['time0', j(pick[0], pick[1]), j(pick[2], pick[3]), 5000]); }
     else for (let i = 0; i < pick.length; i += 2) times.push(['time' + i, tline(pick[i]), pick[i + 1] && tline(pick[i + 1])]);
+    const off = officialTimes(cx).slice(0, wide ? 4 : 2), ol = x => [T(x.a + '→' + x.b, 'g')], ot = x => T('　' + x.t, x.late ? 'r' : 'a');
+    if (wide) for (let i = 0; i < off.length; i += 2) add('off' + i, [...ol(off[i]), ot(off[i])], off[i + 1] && [...ol(off[i + 1]), ot(off[i + 1])], 5000);
+    else for (const x of off) add('off' + x.a + x.b, ol(x), [T('所要時間　'), T(x.t, x.late ? 'r' : 'a')], 4500);
     if (times[0]) add(...times[0]);
     if (w && w.msg && w.cls) add('wx', [T('天気　' + w.far)], [T(w.msg, w.cls === 'is-bad' ? 'r' : 'a')]);
     if (!inTun && tun && tun.len >= 1000 && tun.start - adv < 6000) add('tun', [T(tun.name || 'トンネル')], [T(km(tun.start - adv) + '先　長さ' + km(tun.len))]);
@@ -2303,9 +2325,9 @@ const HW = (() => {
       else if (lack) add('lack', [T('交通情報')], [T('一部の地域が未取得')]);
       else { if (!demo && now - tf.time > TF_OLD) add('old', [T('交通情報は')], [T(hhmm(tf.time) + '時点です')]); if (quiet) add('none', [T('この先' + Math.min(150, Math.round((v.reach - adv) / 1000)) + 'km')], [T('渋滞・規制なし', 'g')]); }
     }
-    if (times[1] && P.length < 7) add(...times[1]);
+    if (times[1] && !off.length && P.length < 7) add(...times[1]);
     if (!P.length) add('idle', [T(cx.mode === 'look' ? '出発地点の案内' : '前方の案内')], [T('安全運転で')]);
-    return P.slice(0, 9);
+    return P.slice(0, 10);
   }
 
   /* ---------- 音声 ---------- */
@@ -2387,13 +2409,22 @@ const HW = (() => {
   }
   function renderBoard(now, cx, tl, evs) {
     const board = $('board'), list = $('ahead'), adv = cx.adv, H = board.clientHeight; if (!H) return;
-    const n = clamp(Math.floor((H - 53) / ((H < 330 ? 55 : 63) * S.scale) - 1.05), 2, S.count); const k = Math.min(S.scale, Math.max(0.72, (H - 53) / (n + 1.05) / 58)); if (list._k !== k) { list._k = k; list._n = 0; list.style.setProperty('--scale', k.toFixed(3)); }
-    if (list._n !== n) { list._n = n; list.style.setProperty('--rows', n); for (const li of rowMap.values()) li._sig = ''; }
-    if (st.scrolled && now - st.pageAt > 45000) goHere();
+    if (st.scrolled && document.querySelector('dialog[open]')) st.readAt = now;                                  // 詳細を読んでいる間は、見ていた位置を保つ
+    if (st.scrolled && now - Math.max(st.pageAt, st.readAt || 0) > 45000) goHere();
     if (list.childElementCount && ((held && now - held < 1500) || now - st.pageAt < 500)) return;                 // 触っている間は動かさない
     const from = cx.mode === 'look' ? -80 : 0, all = cx.view.rows.map(r => ({ r, d: r.dist - adv, types: r.types.filter(t => S.types[TI[t].key]) })).filter(x => x.d > from && (x.types.length || x.r.goal)).slice(0, 140);
     for (const x of all) if (!x.types.length) x.types = x.r.types;
     const shown = evs.filter(e => e.a != null && e.kind !== 'etc'), tuns = cx.view.tunnels.filter(t => t.len >= 300 && t.end > adv), keep = new Set();
+    /* 施設と施設の間に出す札。札には専用の高さを取り、上下の行と重ねない */
+    all.forEach((x, i) => {
+      const d0 = i ? all[i - 1].d : 0, lo = i ? d0 - 300 : -Infinity, hi = i === all.length - 1 ? Infinity : x.d - 300;      // ICから始まる渋滞は、そのICの先に出す
+      x.chips = byRank(shown.filter(s => s.a - adv > lo && s.a - adv <= hi), adv).slice(0, 2).map(s => el('span', 'ev ev--' + s.kind, s.tag));
+      if (i && x.chips.length < 2) { const t = tuns.find(t => t.len >= 1000 && t.start - adv > d0 && t.start - adv <= x.d); if (t) { const c = el('span', 'ev ev--tun', (t.name || 'トンネル') + ' ' + km(t.len)); c.dataset.s = 'トンネル ' + km(t.len); x.chips.push(c); } }
+    });
+    const W = board.clientWidth, evF = k => clamp(W * 0.037, 13.5, 20) * k, evH = k => Math.round(evF(k) * 1.5 + 8), strips = n => all.slice(0, n).filter(x => x.chips.length).length, unit = (n, k) => (H - 53 - strips(n) * evH(k)) / (n + 1.05);
+    list._ev = strips(2) * evH(S.scale); let n = S.count; while (n > 2 && unit(n, S.scale) < (H < 330 ? 55 : 63) * S.scale) n--;
+    const k = Math.min(S.scale, Math.max(0.72, unit(n, S.scale) / 58)), key = [n, k.toFixed(3), strips(n)].join();
+    if (list._n !== key) { list._n = key; const p = (a, b) => list.style.setProperty(a, b); p('--scale', k.toFixed(3)); p('--rows', n); p('--evh', evH(k) + 'px'); p('--evf', Math.max(12.5, evF(k)).toFixed(1) + 'px'); p('--evs', strips(n) * evH(k) + 'px'); for (const li of rowMap.values()) { li._sig = ''; if (li._e) li._e._sig = ''; } }
     all.forEach((x, i) => {
       const r = x.r, next = i === 0; let li = rowMap.get(r.id); keep.add(r.id);
       if (!li) { li = el('li', 'fac'); li._b = el('button', 'fac__b'); li._b.type = 'button'; li._g = el('span', 'fac__segs'); li.append(li._g, el('span', 'fac__dot'), li._b); rowMap.set(r.id, li); }
@@ -2409,11 +2440,8 @@ const HW = (() => {
       for (const s of shown.slice().reverse()) if (s.kind !== 'ramp') put(s.a, Math.max(s.b, s.a + 1), 'sg--' + s.kind);
       swap(li._g, box);
       /* 施設と施設の間に、情報の札を出す */
-      const lo = i ? all[i - 1].d - 300 : -Infinity, hi = i === all.length - 1 ? Infinity : x.d - 300;            // ICから始まる渋滞は、そのICの先に出す
-      const chips = byRank(shown.filter(s => s.a - adv > lo && s.a - adv <= hi), adv).slice(0, 2).map(s => el('span', 'ev ev--' + s.kind, s.tag));
-      if (i && chips.length < 2) { const t = tuns.find(t => t.len >= 1000 && t.start - adv > d0 && t.start - adv <= x.d); if (t) { const c = el('span', 'ev ev--tun', (t.name || 'トンネル') + ' ' + km(t.len)); c.dataset.s = 'トンネル ' + km(t.len); chips.push(c); } }
-      li.classList.toggle('is-out', i >= n); if (i === 1) all[0].li.classList.toggle('has-ev', chips.length > 0);
-      if (chips.length) { if (!li._e) li.append(li._e = el('span', 'fac__ev')); if (swap(li._e, chips)) { const D = li._b.querySelector('.fac__d'), max = board.clientWidth - li._e.offsetLeft - (D ? D.offsetWidth : 60) - 12; if (li._e.offsetWidth > max) { const s = li._e.querySelector('[data-s]'); if (s) s.textContent = s.dataset.s; } while (li._e.offsetWidth > max && li._e.childElementCount > 1) li._e.lastChild.remove(); } } else if (li._e) { li._e.remove(); li._e = null; }
+      const chips = x.chips; li.classList.toggle('is-out', i >= n); li.classList.toggle('has-ev', chips.length > 0);
+      if (chips.length) { if (!li._e) li.append(li._e = el('span', 'fac__ev')); if (swap(li._e, chips)) { const max = W - li._e.offsetLeft - 4; if (li._e.offsetWidth > max) { const s = li._e.querySelector('[data-s]'); if (s) s.textContent = s.dataset.s; } while (li._e.offsetWidth > max && li._e.childElementCount > 1) li._e.lastChild.remove(); } } else if (li._e) { li._e.remove(); li._e = null; }
     });
     for (const [id, li] of rowMap) if (!keep.has(id)) { li.remove(); rowMap.delete(id); }
     let em = list.querySelector('.ahead__empty'); if (!all.length && !em) list.append(em = el('li', 'ahead__empty')); if (em) { if (all.length) em.remove(); else em.textContent = 'この先 ' + Math.round((cx.view.reach - adv) / 1000) + 'km に、表示する施設はありません。'; }
@@ -2446,8 +2474,8 @@ const HW = (() => {
   /* 縦が足りないときは、文字を切らずに、省く項目を増やして収める */
   let tightKey = '';
   function tighten(wide) {
-    const C = $('cards'), A = $('app'), B = $('board'), key = [wide, A.clientWidth, A.clientHeight, S.scale, $('infoLine').offsetHeight, $('mode').offsetHeight, C.classList.contains('is-one'), $('cRest').hidden, $('cFuel').hidden, $('cRest')._sig, $('cFuel')._sig].join('|');
-    if (key === tightKey) return; tightKey = key; $('cTime').hidden = true; const need = 53 + 3.05 * 60 * S.scale, bad = () => wide ? C.scrollHeight > C.clientHeight + 1 : B.clientHeight < need;
+    const C = $('cards'), A = $('app'), B = $('board'), key = [wide, A.clientWidth, A.clientHeight, S.scale, $('infoLine').offsetHeight, $('mode').offsetHeight, C.classList.contains('is-one'), $('ahead')._ev, $('cRest').hidden, $('cFuel').hidden, $('cRest')._sig, $('cFuel')._sig].join('|');
+    if (key === tightKey) return; tightKey = key; $('cTime').hidden = true; const need = 53 + 3.05 * 60 * S.scale + ($('ahead')._ev || 0), bad = () => wide ? C.scrollHeight > C.clientHeight + 1 : B.clientHeight < need;
     let lv = 0; C.dataset.lv = 0; while (lv < 5 && bad()) { lv += !wide && lv === 2 ? 2 : 1; C.dataset.lv = lv; } for (const id of ['cRest', 'cFuel']) fitAll($(id));
   }
   function renderDock(now, cx) {
@@ -2511,7 +2539,12 @@ const HW = (() => {
   const prefsCovered = v => { if (demo) return true; for (const p of prefsOn(v, 0, 60000)) if (!tf.prefs.includes(p)) return false; return !tf.part.length; };
   function openLook(pos, text) { look = { view: engine.view(pos, 6e5), label: text, pos }; home.open = false; goHere(); window.scrollTo(0, 0); render(); }
   function goTop() { home.open = true; home.touch = Date.now(); look = null; render(); $('home').scrollTop = 0; }
-  function refreshView() { const now = Date.now(); if (look) look.view = engine.view(look.pos, 6e5); if (trk && trk.view) trk.rebase(now); goHere(); render(); }
+  function refreshView() { const now = Date.now(); if (look) look.view = engine.view(look.pos, 6e5); if (trk && trk.view) trk.rebase(now); render(); }
+  /* 一覧で見ていた施設を、画面の同じ高さに残したまま描き直す */
+  function keepAt(r, fn) {
+    const L = $('ahead'), y = () => { const li = rowMap.get(r.id); return li ? li.getBoundingClientRect().bottom : null; }, y0 = y(), up = st.scrolled; st.pageAt = 0; held = 0; fn();
+    const y1 = y(); if (up && y0 != null && y1 != null) L.scrollTop += y1 - y0; if (up) st.readAt = Date.now();
+  }
 
   /* ---------- トップ画面 ---------- */
   function computeNear() {
@@ -2521,7 +2554,7 @@ const HW = (() => {
   }
   function buildHome() {
     const H = $('home'), box = el('div', 'home__in'); H.textContent = ''; H.append(box);
-    const top = el('div', 'home__top'); top.append(el('b', '', 'ハイウェイ先読み'), el('time', 'clock')); box.append(top);
+    const top = el('div', 'home__top'); top.append(el('b', '', '高速道路ナビゲーション'), el('time', 'clock')); box.append(top);
     const sec = (id, title) => { const s = el('section'); s.id = id; if (title) s.append(el('h2', '', title)); const b = el('div'); s.append(b); box.append(s); return b; };
     home.b = { welcome: sec('hWelcome'), resume: sec('hResume'), route: sec('hRoute'), near: sec('hNear', '近くの入口'), saved: sec('hSaved', '最近のルート'), find: sec('hFind', '名前で探す'), sub: sec('hSub') };
     home.b.near.className = 'nears';
@@ -2543,7 +2576,7 @@ const HW = (() => {
     if (!engine) {
       const h = el('h1', '', 'この先のIC・SAと渋滞を、カーナビのように'), a = el('p', '', '高速道路の進行方向にあるIC・JCT・SA・PAと、そこまでの距離・到着時刻・交通情報を表示します。'), c = el('p', '', '最初に道路データを用意してください。一度入れればこの端末に保存され、通信なしで動きます。運転中は画面を注視・操作しないでください。'), r = el('div', 'btnrow'), x = el('button', 'btn btn--primary', '道路データを用意する'); x.type = 'button'; x.dataset.go = 'data'; r.append(x); r.style.marginTop = '16px'; h.style.marginBottom = '10px';
       if (swap(B.welcome, [h, a, c, r])) B.welcome.querySelector('[data-go]').onclick = () => openSheet('secData'); $('hWelcome').hidden = false; $('hResume').hidden = $('hSaved').hidden = true;
-      Led.set([{ k: 'w1', l: [[T('ハイウェイ先読み', 'g')], [T('道路データを入れてください')]] }, { k: 'w2', l: [[T('デモを見る', 'g'), T('で')], [T('画面を試せます')]] }]); return;
+      Led.set([{ k: 'w1', l: [[T('高速道路ナビゲーション', 'g')], [T('道路データを入れてください')]] }, { k: 'w2', l: [[T('デモを見る', 'g'), T('で')], [T('画面を試せます')]] }]); return;
     }
     $('hWelcome').hidden = true; computeNear(); if (demo && tf.demoFor !== engine && cx) demoTraffic(cx.view); pullTraffic(now, null);
     /* 続き・決めたルート */
@@ -2613,7 +2646,7 @@ const HW = (() => {
       P.cands.forEach((x, i) => {
         const b = el('button', 'cand'), rd = el('span', 'cand__r'), cx = { view: x.v, adv: 0, mode: 'look' }, tl = timeline(cx, now), sec = tl.sec(x.r.len), evs = tfOn() && tfFresh(now) ? placeTraffic(x.v).filter(e => e.a != null && e.a < x.r.len && !minor(e)) : []; b.type = 'button'; b.setAttribute('aria-pressed', i === P.pick ? 'true' : 'false');
         x.r.roads.forEach((q, k) => { const g = el('span'); if (k) g.append('→'); if (q.ref) g.append(shield(q.ref)); g.append(shortRoad(q.name)); rd.append(g); });
-        const st2 = el('span', 'cand__s'), sm = el('small'); st2.append(mins(sec), el('small', '', km(x.r.len) + '　' + hhmm(now + sec * 1000) + '着'), sm); for (const [k, t] of [['closed', '通行止め'], ['jam', '渋滞'], ['acc', '事故'], ['tire', '冬用タイヤ規制'], ['slow', '混雑'], ['reg', '規制']]) { const n = evs.filter(e => e.kind === k).length; if (n) sm.append(el('span', 'ev ev--' + k, t + (n > 1 ? ' ' + n : '')), ' '); }
+        const st2 = el('span', 'cand__s'), sm = el('small'); st2.append(mins(sec), el('small', '', km(x.r.len) + '　' + hhmm(now + sec * 1000) + '着'), sm); for (const [k, t] of [['closed', '通行止め'], ['jam', '渋滞'], ['acc', '事故'], ['tire', '冬用タイヤ規制'], ['slow', '混雑'], ['haz', '故障車・落下物'], ['reg', '規制']]) { const n = evs.filter(e => e.kind === k).length; if (n) sm.append(el('span', 'ev ev--' + k, t + (n > 1 ? ' ' + n : '')), ' '); }
         b.append(rd, el('span', 'cand__v', x.names.length ? x.names.join('・') + ' を通る' : ''), st2); if (x.r.pass) b.append(el('span', 'cand__v', 'この向きの出口は道路データにありません。すぐ横を通るまでを表示します。')); b.onclick = () => { P.pick = i; P.touched = true; c.querySelectorAll('.cand').forEach((q, k) => q.setAttribute('aria-pressed', k === i ? 'true' : 'false')); }; c.append(b);
       });
       if (P.cands.length) { const r = el('div', 'btnrow'), g = el('button', 'btn btn--primary', 'このルートで表示'), t = el('button', 'btn', '試走する'); g.type = t.type = 'button'; g.onclick = () => useRoute(P.cands[P.pick].r, false); t.onclick = () => useRoute(P.cands[P.pick].r, true); r.append(g, t); r.style.marginTop = '14px'; c.append(r, el('p', '', '時間は、交通情報を加味した目安です。表示を切り替えるだけで、右左折の案内はしません。実際の標識に従ってください。')); }
@@ -2636,11 +2669,11 @@ const HW = (() => {
 
   /* ---------- 詳細 ---------- */
   function sheet(title) { const B = $('infoBody'); B.textContent = ''; $('infoTitle').textContent = title; return t => { const x = el('section'); if (t) x.append(el('h3', '', t)); B.append(x); return x; }; }
-  function openInfo(r) {
-    const now = Date.now(), cx = engine && ctx(now); if (!r || !cx) return; const d = Math.max(0, r.dist - cx.adv), tl = timeline(cx, now), sec = sheet(label(r) + (isSA(r) && r.ud ? '（' + udText(r.ud, r.route) + '）' : '')), s = tl.sec(d), a = sec('');
-    a.append(el('p', 'status-line', 'あと ' + km(d) + '・' + mins(s) + '（' + hhmm(now + s * 1000) + '着の見込み）')); const w = wxFor(d, tl), c = crowdAt(r);
+  function openInfo(r, back) {
+    const now = Date.now(), cx = engine && ctx(now); if (!r || !cx) return; const d = Math.max(0, r.dist - cx.adv), tl = timeline(cx, now), sec = sheet(label(r) + (isSA(r) && r.ud ? '（' + udText(r.ud, r.route) + '）' : '')), s = tl.sec(d), a = sec(''); if (back) { const b = el('button', 'btn btn--small', '一覧に戻る'); b.type = 'button'; b.onclick = back; a.append(b); }
+    a.append(el('p', 'status-line', 'あと ' + km(d) + '・' + mins(s) + '（' + hhmm(now + s * 1000) + '着の見込み）')); const w = wxFor(d, tl), c = crowdOf(r);
     if (w) a.append(el('p', 'status-line', '着く頃の天気：' + w.t + (Number.isFinite(w.temp) ? '　' + Math.round(w.temp) + '℃' : '')));
-    if (c && (c.s != null || c.l != null)) { const l = el('div', 'line'); l.append(el('b', '', '駐車場')); if (c.s != null) l.append('普通車', crowdEl(c.s)); if (c.l != null) l.append('大型車', crowdEl(c.l)); a.append(l); }
+    if (c != null) { const l = el('div', 'line'); l.append(el('b', '', '駐車場'), crowdEl(c)); a.append(l); }
     if (cx.mode === 'live' || cx.mode === 'hold') { const b = el('button', 'btn', 'いまここを通過した（位置を合わせる）'); b.type = 'button'; b.onclick = () => syncTo(r.dist, label(r)); a.append(b); }
     if (isSA(r)) {
       if (r.flags & 1) {
@@ -2664,25 +2697,45 @@ const HW = (() => {
       for (const k of r.forks) for (const b of k.br) { if (b.main || mains.includes(b)) continue; const id = b.ref + b.name + b.dest; if (seen.has(id)) continue; seen.add(id); btn(b, b.on); }
       x.append(el('p', '', engine.route ? '選ぶと、そこを通って行き先へ向かうルートに引き直します。' : '表示を切り替えるだけで、道案内はしません。実際の標識に従ってください。'));
     }
-    $('info').showModal();
+    showInfo();
   }
   /* JCTで進む側を選ぶ。ルートがあれば、そこを通って行き先へ引き直す */
   function takeBranch(r, b) {
     const now = Date.now(), cx = ctx(now); $('info').close();
     if (engine.route && routeDef) {
       const to = findPlace(routeDef.to), from = look ? look.pos : engine.at(cx.view, cx.adv), c = to && engine.plans([from], to, [{ key: b.key }], 1)[0];
-      if (c) { engine.setRoute(c); routeDef = { ...routeDef, roads: c.roads.map(x => x.name) }; refreshView(); toast(wayText(b) + 'を通るルートに引き直しました'); return; } endRoute(); toast('この方向からは行き先へ行けないので、ルートを終わりました');
+      if (c) { engine.setRoute(c); routeDef = { ...routeDef, roads: c.roads.map(x => x.name) }; keepAt(r, refreshView); toast(wayText(b) + 'を通るルートに引き直しました'); return; } endRoute(); toast('この方向からは行き先へ行けないので、ルートを終わりました');
     } else toast(b.main ? '道なりの表示に戻しました' : wayText(b) + 'へ進む表示に切り替えました');
-    for (const q of r.forks) engine.setChoice(q.br[0].node, 0); if (!b.main) engine.setChoice(b.node, b.key); refreshView();
+    for (const q of r.forks) engine.setChoice(q.br[0].node, 0); if (!b.main) engine.setChoice(b.node, b.key); keepAt(r, refreshView);
+  }
+  function showInfo() { const d = $('info'); if (!d.open) d.showModal(); $('infoBody').scrollTop = 0; }
+  /* 休憩・給油：この先の施設を一覧で */
+  function openList(kind) {
+    const now = Date.now(), cx = engine && ctx(now); if (!cx) return; const fuel = kind === 'fuel', adv = cx.adv, tl = timeline(cx, now), sec = sheet(fuel ? 'この先の給油所' : 'この先の休憩施設'), s = sec('');
+    const a = cx.view.rows.filter(r => (fuel ? r.flags & 1 : isSA(r)) && r.dist - adv > 0).slice(0, 25), far = Math.round((cx.view.reach - adv) / 1000), price = r => { const p = fuel && priceOf(r); return p && p.p[S.oil] ? { y: p.p[S.oil], p } : null; };
+    if (!a.length) s.append(el('p', 'status-line', 'この先' + far + 'kmに、' + (fuel ? '給油所' : 'SA・PA') + 'は見つかりません。'));
+    const ps = a.map(price).filter(Boolean).map(x => +x.y), min = ps.length > 1 ? Math.min(...ps) : 0; if (fuel && a.length) s.append(el('p', '', '価格は' + OIL[S.oil] + '（1リットル）です。'));
+    a.forEach((r, i) => {
+      const d = r.dist - adv, f = fmtDist(d), b = el('button', 'lst'), x = el('span', 'lst__d', f.n), m = el('span', 'lst__m'), c = el('span', 'lst__c'), p = price(r), e = el('span', 'lst__p' + (p && oldDate(p.p.date) ? ' is-old' : '')); b.type = 'button';
+      x.append(el('i', '', f.u), el('small', '', hhmm(now + tl.sec(d) * 1000) + '着')); m.append(el('b', '', saLabel(r) || label(r)), c);
+      if (fuel) { const q = priceOf(r); c.append(...stationNodes(q && q.x)); if (p) { e.append(String(p.y), el('i', '', '円')); if (min && +p.y === min) e.append(el('small', '', 'いちばん安い')); } else c.append('価格は未取得'); }
+      else {
+        const w = crowdOf(r); if (w != null) c.append(crowdEl(w)); if (r.flags & 1) { const q = el('span', 'amen'); q.innerHTML = ICON.fuel; q.title = '給油所あり'; c.append(q); } if (r.flags & 2) { const q = el('span', 'amen amen--ev'); q.innerHTML = ICON.ev; q.title = 'EV充電あり'; c.append(q); }
+        c.append(...brandNodes(r, 6)); if (!r.items.length && w == null) c.append('店の登録なし');
+      }
+      b.append(x, m, e); b.onclick = () => openInfo(r, () => openList(kind)); s.append(b);
+      const g = a[i + 1] && a[i + 1].dist - r.dist; if (fuel && g > 70000) s.append(el('p', 'lst__gap', '次の給油所まで ' + km(g)));
+    });
+    if (a.length) s.append(el('p', '', demo ? '架空の情報です。' : fuel ? '価格はNEXCO3社の一覧の値です。' : '混雑の出典：JARTIC。情報のあるSA・PAだけに出ます。店はOpenStreetMapの登録です。')); showInfo();
   }
   function openTraffic() {
     const now = Date.now(), cx = engine && !home.open && ctx(now); if (!cx) { if (engine) openPlan(); return; } const sec = sheet('この先の交通情報'), s = sec(''), fresh = tfFresh(now), list = trafficAhead(cx, now);
-    if (!tfOn()) { s.append(el('p', 'status-line', '交通情報はまだ設定されていません。')); const b = el('button', 'btn', '設定を開く'); b.type = 'button'; b.onclick = () => { $('info').close(); openSheet('secTraffic'); }; s.append(b); $('info').showModal(); return; }
+    if (!tfOn()) { s.append(el('p', 'status-line', '交通情報はまだ設定されていません。')); const b = el('button', 'btn', '設定を開く'); b.type = 'button'; b.onclick = () => { $('info').close(); openSheet('secTraffic'); }; s.append(b); showInfo(); return; }
     if (!fresh) s.append(el('p', 'status-line', '取得できていません。' + (tf.err ? '（' + tf.err + '）' : ''))); else if (!list.length) s.append(el('p', 'status-line', 'この先' + TF_MAX / 1000 + 'kmに、渋滞・規制の情報はありません。'));
     const u = el('ul', 'evlist'); for (const x of list) { const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--' + x.kind, x.tag), el('p', '', [x.note, x.road + ' ' + x.place].filter(Boolean).join('　'))); const ex = lastExit(cx.view, cx.adv, x); if (ex) { const q = el('p', ''); q.append('手前の出口：', el('b', '', label(ex) + '（' + km(ex.dist - cx.adv) + '）')); q.lastChild.style.font = 'inherit'; q.lastChild.style.fontWeight = 700; r.append(q); } if (x.vague) r.append(el('p', '', '「' + x.vague + '」の情報です。向きは確認できていません。')); li.append(el('b', '', farText(x, cx.adv)), r); u.append(li); } if (list.length) s.append(u);
     if (tf.part.length && !demo) s.append(el('p', 'status-line', '取得できていない地域：' + tf.part.join('・'))); s.append(el('p', '', demo ? '架空の情報です。' : (tf.time ? hhmm(tf.time) + '時点　' : '') + '出典：JARTIC（日本道路交通情報センター）。実際と異なることがあります。'));
-    const cr = cx.view.rows.filter(r => isSA(r) && r.dist > cx.adv && crowdOf(r) != null).slice(0, 8); if (cr.length) { const q = sec('SA・PAの混雑（' + (S.car ? '大型車' : '普通車') + '）'), l = el('ul', 'items'); for (const r of cr) { const li = el('li'), x = el('div', 'line'); x.style.margin = 0; x.append(el('b', '', saLabel(r)), km(r.dist - cx.adv), crowdEl(crowdOf(r))); li.append(x); l.append(li); } q.append(l); if (!demo) { const t = tf.sapa.map(x => x.t).filter(x => /^\d{4}$/.test(x)).sort().pop(); q.append(el('p', '', (t ? +t.slice(0, 2) + ':' + t.slice(2) + '時点　' : '') + '出典：アイハイウェイ（NEXCO西日本）。名神・新名神・中国道・山陽道・九州道の主なSA・PAだけです。')); } }
-    $('info').showModal();
+    const ts = officialTimes(cx); if (ts.length) { const q = sec('区間の所要時間'), l = el('ul', 'items'); for (const x of ts.slice(0, 8)) { const li = el('li'), w = el('div', 'line'); w.style.margin = 0; w.append(el('b', '', x.a + ' → ' + x.b), x.t); li.append(w); l.append(li); } q.append(l, el('p', '', demo ? '架空の値です。' : 'JARTICの値です。区間の始まりから終わりまでにかかる時間です。')); }
+    showInfo();
   }
   /* ---------- 位置を手で合わせる ---------- */
   function syncTo(d, name) { trk.sync(d, Date.now()); $('info').close(); goHere(); toast(name + 'の位置に合わせました'); render(); }
@@ -2690,7 +2743,7 @@ const HW = (() => {
     const now = Date.now(), cx = engine && ctx(now); if (!cx || cx.mode === 'look' || cx.mode === 'sim') return; const sec = sheet('位置を合わせる'), s = sec(''); s.append(el('p', '', 'トンネルなどで表示がずれたときに使います。いま通過した場所を選んでください。'));
     const a = cx.view.rows.filter(r => r.name && r.dist - cx.adv > -6000 && r.dist - cx.adv < 15000).map(r => ({ n: label(r), d: r.dist })).concat(cx.view.tunnels.filter(t => t.len > 300 && t.end - cx.adv > -3000 && t.start - cx.adv < 15000).flatMap(t => [{ n: (t.name || 'トンネル') + 'の入口', d: t.start }, { n: (t.name || 'トンネル') + 'の出口', d: t.end }])).filter(x => x.d >= 0).sort((x, y) => x.d - y.d).slice(0, 14);
     for (const x of a) { const d = x.d - cx.adv, w = el('div', 'sync'), t = el('b', '', x.n), b = el('button', 'btn btn--primary', '通過'); t.append(el('small', '', d < 0 ? '今の表示では ' + km(-d) + ' 手前' : '今の表示では ' + km(d) + ' 先')); b.type = 'button'; b.onclick = () => syncTo(x.d, x.n); w.append(t, b); s.append(w); }
-    const n = sec('少しだけずらす'), r = el('div', 'btnrow'); for (const [t, m] of [['500m 戻す', -500], ['200m 戻す', -200], ['200m 進める', 200], ['500m 進める', 500]]) { const b = el('button', 'btn', t); b.type = 'button'; b.onclick = () => syncTo(Math.max(0, trk.peek(Date.now()).adv + m), '選んだ量だけずらした位置'); r.append(b); } n.append(r); $('info').showModal();
+    const n = sec('少しだけずらす'), r = el('div', 'btnrow'); for (const [t, m] of [['500m 戻す', -500], ['200m 戻す', -200], ['200m 進める', 200], ['500m 進める', 500]]) { const b = el('button', 'btn', t); b.type = 'button'; b.onclick = () => syncTo(Math.max(0, trk.peek(Date.now()).adv + m), '選んだ量だけずらした位置'); r.append(b); } n.append(r); showInfo();
   }
 
   /* ---------- 試走・デモ ---------- */
@@ -2721,7 +2774,7 @@ const HW = (() => {
   }
   function endRoute0() { routeDef = null; P.from = P.to = null; P.vias = []; P.cands = null; }
   function exitDemo() {
-    stopSim(true); demo = false; endRoute0(); Object.assign(tf, { items: [], sapa: [], sapaTime: 0, time: 0, prefs: [], part: [], next: 0, asked: 0, demoFor: null, ver: tf.ver + 1 });      // 架空の情報を残さない
+    stopSim(true); demo = false; endRoute0(); Object.assign(tf, { items: [], sapa: [], times: [], time: 0, prefs: [], part: [], next: 0, asked: 0, demoFor: null, ver: tf.ver + 1 });      // 架空の情報を残さない
     if (realDataset) { useDataset(realDataset); startGPS(); } else { dataset = engine = trk = null; resetHome(); fillRoutes(); } realDataset = null; renderDataStatus(); render();
   }
 
@@ -2777,7 +2830,6 @@ const HW = (() => {
     chips('segCount', [3, 4, 5, 6].map(n => [n, n + '件']), n => S.count === n, n => { S.count = n; relayout(); });
     chips('segScale', [[1, '標準'], [1.12, '大きめ'], [1.25, '特大']], n => S.scale === n, n => { S.scale = n; relayout(); });
     chips('segTheme', [['sun', '昼夜で自動'], ['auto', '端末に合わせる'], ['light', '昼'], ['dark', '夜']], k => S.theme === k, k => { S.theme = k; themeAt = 0; render(); });
-    chips('segCar', [[0, '普通車'], [1, '大型車']], n => S.car === n, n => { S.car = n; render(); });
     chips('segSim', [[1, '等倍'], [5, '5倍'], [20, '20倍']], n => S.simScale === n, n => { S.simScale = n; if (st.sim && !demo) st.sim.scale = n; });
     chips('segOil', OIL.map((n, i) => [i, n]), i => S.oil === i, i => { S.oil = i; render(); });
     $('tfUrl').value = S.tfUrl; $('tfKey').value = S.tfKey; $('gasUrl').value = S.gasUrl; priceStatus();
@@ -2804,7 +2856,7 @@ const HW = (() => {
     const ah = $('ahead'); ah.addEventListener('pointerdown', () => { held = Date.now(); ah.classList.add('is-peek'); }); ah.addEventListener('wheel', () => { ah.classList.add('is-peek'); st.pageAt = Date.now(); }, { passive: true }); for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { setTimeout(() => { held = 0; }, 60); });
     ah.addEventListener('scroll', () => { const up = Math.abs(ah.scrollTop) > 30; st.pageAt = Date.now(); if (up) ah.classList.add('is-peek'); if (up !== st.scrolled) { st.scrolled = up; $('btnBack').hidden = !up; $('car').hidden = up; } }, { passive: true });
     ah.addEventListener('click', e => { const b = e.target.closest('.fac__b'); if (b) openInfo(b.parentElement._row); });
-    $('btnBack').onclick = () => { goHere(); render(); }; $('led').onclick = openTraffic; $('cRest').onclick = () => openInfo($('cRest')._row); $('cFuel').onclick = () => openInfo($('cFuel')._row);
+    $('btnBack').onclick = () => { goHere(); render(); }; $('led').onclick = openTraffic; $('cRest').onclick = () => openList('rest'); $('cFuel').onclick = () => openList('fuel');
     $('btnRoute').onclick = () => openPlan(); $('btnHome').onclick = goTop; $('btnMenu').onclick = () => openSheet(); $('spd').onclick = openSync;
     $('mode').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'home') goTop(); else if (b.dataset.f === 'sync') openSync(); else if (demo) exitDemo(); else stopSim(); };
     $('btnPriceClear').onclick = () => { prices = {}; priceAt = {}; savePrices(); priceStatus(); setPriceBusy('価格を消しました。'); render(); };

@@ -1,5 +1,5 @@
 {
-  "name": "ハイウェイ先読み", "short_name": "先読み", "lang": "ja",
+  "name": "高速道路ナビゲーション", "short_name": "高速道路ナビ", "lang": "ja",
   "description": "高速道路で、進行方向のIC・JCT・SA・PAと距離を表示します",
   "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
   "background_color": "#000000", "theme_color": "#0a5c3a",
