@@ -1,5 +1,5 @@
 // 高速道路ナビゲーション サービスワーカー：一度開けば通信なしでも起動できるようにする
-const CACHE = 'hw-sakiyomi-v14';        // 更新を確実に反映したいときはこの名前を変える
+const CACHE = 'hw-sakiyomi-v16';        // 更新を確実に反映したいときはこの名前を変える
 const FONT_CACHE = 'hw-sakiyomi-fonts';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });

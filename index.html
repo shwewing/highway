@@ -169,11 +169,12 @@ button { cursor: pointer; }
 .card__d { margin-left: auto; flex: none; font: 700 calc(var(--fs) * 1.75)/1 var(--f-num); color: var(--ink); white-space: nowrap; } .card__d i { font-style: normal; font-size: .58em; font-weight: 600; margin-left: .1em; }
 .card__n { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .card__n > b { flex: 1 1 auto; min-width: 0; font-size: calc(var(--fs) * 1.3); line-height: 1.2; color: var(--ink); white-space: nowrap; overflow: hidden; }
 .card__p { flex: none; font: 700 calc(var(--fs) * 1.6)/1 var(--f-num); color: var(--ink); white-space: nowrap; } .card__p i { font: 700 calc(var(--fs) * .85)/1 var(--f-ja); font-style: normal; } .card__p.is-old { color: var(--warn); }
+.card__b { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-weight: 700; color: var(--ink-2); } .card__b.is-best { color: var(--good); }
 .card__x { display: block; line-height: 1.3; } .card__x > * { white-space: nowrap; }
 .card__l { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; } .card__l b { color: var(--ink); }
 .is-limited { color: var(--warn); font-weight: 700; }
 /* 高さが足りないときは、行を切らずに中身を減らす：1=次の次を省く 2=店も省く 3=1行だけ 4=近い方だけ 5=出さない（一覧で見る） */
-.cards:not([data-lv="0"]) .card__x, .cards:is([data-lv="2"], [data-lv="3"], [data-lv="4"]) .card__l { display: none; }
+.cards:not([data-lv="0"]) .card__x, .cards:is([data-lv="2"], [data-lv="3"], [data-lv="4"]) .card__l, .cards:is([data-lv="2"], [data-lv="3"], [data-lv="4"]) .card__b { display: none; }
 .cards:is([data-lv="3"], [data-lv="4"]) .card { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding-block: 5px; }
 .cards:is([data-lv="3"], [data-lv="4"]) .card__h { display: contents; } .cards:is([data-lv="3"], [data-lv="4"]) .card__h > .card__t { display: none; } .cards:is([data-lv="3"], [data-lv="4"]) .card__h svg { grid-area: 1 / 1; } .cards:is([data-lv="3"], [data-lv="4"]) .card__n { grid-area: 1 / 2; } .cards:is([data-lv="3"], [data-lv="4"]) .card__d { grid-area: 1 / 3; }
 .cards[data-lv="4"] .is-far { display: none; } .cards[data-lv="4"] { grid-template-columns: minmax(0, 1fr); } .cards[data-lv="5"] .card { display: none; } .cards[data-lv="5"] { padding: 0; }
@@ -261,7 +262,7 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
 .cand__r { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 700; font-size: 17px; line-height: 1.4; } .cand__r > span { display: inline-flex; align-items: center; gap: 7px; min-width: 0; } .cand__r .shield { font-size: 16px; } .cand__v { display: block; margin: 5px 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); } .cand__s { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font: 700 23px/1.2 var(--f-num); } .cand__s small { font: 400 15px/1.3 var(--f-ja); color: var(--ink-2); } .cand .ev { font-size: 14px; }
 .lst { display: grid; grid-template-columns: 4.4em minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; width: 100%; min-height: 68px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; } .lst:active { background: var(--panel); }
 .lst__d { font: 700 25px/1 var(--f-num); white-space: nowrap; } .lst__d i { font-style: normal; font-size: .6em; margin-left: .1em; } .lst__d small { display: block; margin-top: 5px; font: 600 15px/1 var(--f-num); color: var(--ink-2); }
-.lst__m { display: grid; gap: 6px; min-width: 0; } .lst__m b { font-size: 19px; line-height: 1.3; } .lst__c { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; font-size: 15px; color: var(--ink-2); } .lst__c b { font-size: 15px; } .lst .amen { width: 25px; }
+.lst__m { display: grid; gap: 6px; min-width: 0; } .lst__m b { font-size: 19px; line-height: 1.3; } .lst__c { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; font-size: 15px; color: var(--ink-2); } .lst__c b { font-size: 15px; } .lst__f { font-size: 14.5px; line-height: 1.45; color: var(--ink-2); } .lst .amen { width: 25px; }
 .lst__p { font: 700 27px/1 var(--f-num); text-align: right; white-space: nowrap; } .lst__p i { font: 700 14px/1 var(--f-ja); } .lst__p small { display: block; margin-top: 5px; font: 700 13px/1.2 var(--f-ja); color: var(--good); } .lst__p.is-old { color: var(--warn); }
 .lst__gap { margin: 0; padding: 7px 0; font-size: 15px; font-weight: 700; color: var(--warn); border-bottom: 1px solid var(--line); }
 .toast { position: fixed; inset: auto; margin: 0; border: 0; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 14px); transform: translateX(-50%); box-shadow: 0 0 0 2px var(--bg), 0 4px 16px rgb(0 0 0 / .4); z-index: 10; width: max-content; max-width: min(92vw, 520px); padding: 13px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 16px; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .2s; } .toast.is-on { opacity: 1; }
@@ -334,10 +335,10 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <p class="busy" id="tfBusy" aria-live="polite"></p>
       <p class="fine">表示している道のこの先150km（トップ画面では近くの道の60km）に含まれる都道府県の名前だけを送り、約5分ごとに取得します。情報は実際より遅れることがあります。現地の標識と電光表示を優先してください。</p>
     </div></details>
-    <details class="sec" id="secFuel"><summary>給油価格</summary><div>
+    <details class="sec" id="secFuel"><summary>給油価格・店の情報</summary><div>
       <div class="field"><span class="field__label">表示する油種</span><div class="chips" id="segOil"></div></div>
       <p class="status-line" id="priceStatus"></p>
-      <p>NEXCO東日本・中日本・西日本の価格一覧を、自分のGoogle Apps Script（gas-fuel.gs）を通して取り込みます。そのウェブアプリのURLを一度入れれば、あとは半日に1回まで自動で更新します。</p>
+      <p>NEXCO東日本・中日本・西日本の価格一覧と、3社と首都高の公式サイトにあるSA・PAの店を、自分のGoogle Apps Script（gas-fuel.gs）を通して取り込みます。そのウェブアプリのURLを一度入れれば、あとは自動で更新します（価格は半日に1回、店は7日に1回まで）。</p>
       <div class="field"><label class="field__label" for="gasUrl">ウェブアプリのURL</label><input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
       <div class="btnrow"><button type="button" class="btn btn--primary" id="btnGas">今すぐ更新</button><button type="button" class="btn btn--quiet" id="btnPriceClear">価格を消す</button></div>
       <p>公式の一覧：<a href="https://www.driveplaza.com/" target="_blank" rel="noopener">東日本</a>・<a href="https://sapa.c-nexco.co.jp/guide/gs" target="_blank" rel="noopener">中日本</a>・<a href="https://www.w-holdings.co.jp/service/gas/price/" target="_blank" rel="noopener">西日本</a></p>
@@ -392,7 +393,7 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <p>高速道路の真下や真横の一般道を同じ向きに速く走っていると、高速道路にいると判断することがあります。</p>
       <p>掲示板の「◯◯→◯◯」の所要時間は、JARTICの値です。それ以外の所要時間と到着時刻は、これまでの速さに、交通情報の渋滞・混雑・速度規制を加味した目安です。渋滞の中の速さは仮定（高速道路で時速25km、都市高速で15km）なので、実際とは異なります。</p>
       <p>SA・PAの店や設備はOpenStreetMapに登録されているものだけで、載っていない店や閉店した店が残っていることがあります。表示は目安として使い、運転中は画面を注視・操作しないでください。</p>
-      <p class="fine">版：v14（2026-12-25）</p>
+      <p class="fine">版：v16（2026-12-25）</p>
     </div></details>
   </div>
 </dialog>
@@ -428,6 +429,8 @@ const HW = (() => {
   const TYPE_ORDER = [4, 5, 3, 1, 2, 7, 6];
   const DIR_SUFFIX = /[\s・]*[(\[]?\s*(?:上り線?|下り線?|上下線?|上り方面|下り方面|内回り|外回り|[東西南北]行き?|[東西南北]向き|(?:north|south|east|west)bound)\s*[)\]]?$/i;
   const PAREN_TAIL = /\s*[(\[][^()\[\]]*[)\]]$/;
+  /* 店ではなく、商業施設全体の名前（NEOPASA岡崎 など） */
+  const MALL = /^(?:EXPASA|NEOPASA|Pasar|パサール|エクスパーサ|ネオパーサ)[^\s　]{0,10}$/i;
   const BRAND_PREFIX = /^(?:EXPASA|NEOPASA|Pasar|パサール|エクスパーサ|ネオパーサ)\s*/i;
   const TYPE_SUFFIX = [
     [T.SIC, /(?:スマートインターチェンジ|スマートインター|スマートIC|SIC)$/i],
@@ -1043,7 +1046,7 @@ const HW = (() => {
         if (!hit) { hit = { id: 'f' + f, name, types: [], dist: it.d, flags: 0, route: it.rn, ud: 0, items: [], forks: [] }; rows.push(hit); }
         if (!hit.types.includes(type)) hit.types.push(type);
         hit.flags |= flags; hit.last = it.d; hit.ud = hit.ud || D.fUD[f];
-        const sa = D.fSa[f] >= 0 && D.sa[D.fSa[f]]; if (sa) for (const x of sa) if (!hit.items.some(y => y.k === x.k && y.name === x.name)) hit.items.push(x);
+        const sa = D.fSa[f] >= 0 && D.sa[D.fSa[f]]; if (sa) for (const x of sa) if (!MALL.test(x.name) && !hit.items.some(y => y.k === x.k && y.name === x.name)) hit.items.push(x);
       }
       for (const r of rows) if (!r.ud) r.ud = udOf.get(r.route) || 0;
       for (const k of forks) {
@@ -1394,7 +1397,7 @@ const HW = (() => {
       poi(at(26050, o), { shop: 'convenience', name: 'デモマート', opening_hours: '24/7' }); poi(at(26060, o), { amenity: 'food_court', name: 'あおばフードコート' });
       poi(at(26070, o), { amenity: 'restaurant', name: '海鮮食堂うみかぜ' }); poi(at(26080, o), { amenity: 'cafe', name: 'カフェあおば' }); poi(at(26090, o), { shop: 'gift', name: 'おみやげ館' });
     }
-    poi(at(26030, 90), { leisure: 'dog_park' }); poi(at(41050, 70), { shop: 'convenience', name: 'デモマート' }); poi(at(56000, 70), { amenity: 'fast_food', name: 'ほたるうどん' });
+    poi(at(26030, 90), { leisure: 'dog_park' }); poi(at(41050, 70), { shop: 'convenience', name: 'デモマート' }); poi(at(56000, 70), { amenity: 'fast_food', name: 'ほたるうどん' }); poi(at(56000, 60), 'fuel'); poi(at(25900, 95), { shop: 'mall', name: 'NEOPASAあおば' });
     poi(bat(15020, 20), { amenity: 'restaurant', name: 'やまびこ食堂' });
     return { elements: els };
   }
@@ -1785,8 +1788,38 @@ const HW = (() => {
     const u = a.filter(x => !x.ud); if (u.length) return u[0];
     return a.length === 1 && !r.ud ? { ...a[0], guess: true } : null;
   }
+  /* 150km先までの給油所で、いちばん安いところ。比べる相手がいないときは null */
+  function cheapest(rows, adv) {
+    const a = rows.filter(r => (r.flags & 1) && r.dist - adv > 0 && r.dist - adv <= 150000).map(r => { const p = priceOf(r); return { r, y: p ? +p.p[S.oil] || 0 : 0 }; }).filter(x => x.y); if (a.length < 2) return null;
+    const y = Math.min(...a.map(x => x.y)); return { y, r: a.find(x => x.y === y).r, one: a.every(x => x.y === y) };
+  }
   const oldDate = d => !d || Date.now() - new Date(d + 'T00:00').getTime() > 8 * 864e5;
   const md = d => d ? d.slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/') : '日付不明';
+  /* ---------- SA・PAの店（公式サイト） ---------- */
+  let shops = { at: '', got: 0, map: new Map() }, shopVer = 0, shopBusy = false, shopTry = 0, shopReady = false; const shopMemo = new Map();
+  function setShops(o) {
+    const map = new Map(); for (const x of o.list || []) { const k = pkey(nk(x.n)); if (!map.has(k)) map.set(k, []); map.get(k).push({ c: x.c, d: x.d, r: x.r, s: x.s.map(y => ({ k: y[0], name: y[1], h24: !!y[2], h: y[3] || '' })) }); }
+    shops = { at: o.at || '', got: o.got || 0, map, n: (o.list || []).length }; shopVer++; shopMemo.clear();
+  }
+  const inter = (a, b) => a.filter(x => b.some(y => y.k === x.k && y.name === x.name));
+  function shopAt(r) {
+    let a = shops.map.get(pkey(nk(r.name))); if (!a || demo) return null; const roads = new Set(a.map(x => x.r));
+    if (roads.size > 1) { const g = HW.gsSlug(r.route), q = a.filter(x => shortRoad(x.r) === shortRoad(r.route || '') || (g && HW.gsSlug(x.r) === g)); if (q.length) a = q; else return null; }
+    const u = udOf(r), q = a.filter(x => !x.d || x.d === u); if (u) return q[0] || null; if (a.length === 1 && !a[0].d) return a[0];
+    return a.length > 1 ? { ...a[0], s: a.map(x => x.s).reduce(inter), both: true } : { ...a[0], both: true };              // 向きが分からないときは、上下どちらにもある店だけ
+  }
+  /* 店の一覧。公式の情報があればそれを使い、なければ地図データの登録 */
+  function itemsOf(r) {
+    const k = r.id + '|' + udOf(r) + '|' + r.route + '|' + demo; if (shopMemo.has(k)) return shopMemo.get(k);
+    const m = isSA(r) ? shopAt(r) : null, v = m && m.s.length ? { list: [...m.s, ...r.items.filter(i => !['conv', 'food', 'shop'].includes(i.k))], src: m.c, both: m.both } : { list: r.items, src: '', both: false }; shopMemo.set(k, v); return v;
+  }
+  async function pullShops(manual) {
+    const now = Date.now(); if (!S.gasUrl || shopBusy || demo || !shopReady) return ''; if (!manual && (!navigator.onLine || now - shops.got < 7 * 864e5 || now - shopTry < 36e5)) return ''; shopBusy = true; shopTry = now;
+    try {
+      const res = await fetch(S.gasUrl + (S.gasUrl.includes('?') ? '&' : '?') + 'what=shops'); if (!res.ok) throw new Error('HTTP ' + res.status); const j = await res.json();
+      if (j.error) throw new Error(j.error); if (!Array.isArray(j.list)) throw new Error('gas-fuel.gsを新しい版に置き換えてください'); const o = { at: j.at, got: now, list: j.list }; setShops(o); Store.set('shops', o).catch(() => {}); return '店の情報は' + j.list.length + 'か所。';
+    } catch (e) { return '店の情報は取り込めませんでした（' + (e.message || e) + '）。'; } finally { shopBusy = false; priceStatus(); render(); }
+  }
   async function pullPrices(manual) {
     if (!S.gasUrl || gasBusy || demo) return;
     if (!manual && (!navigator.onLine || Date.now() - (priceAt.all || 0) < 432e5)) return;
@@ -1813,6 +1846,7 @@ const HW = (() => {
   function priceStatus() {
     const ks = Object.keys(prices), ds = ks.flatMap(k => prices[k].map(x => x.date)).filter(Boolean).sort();
     $('priceStatus').textContent = ks.length ? ks.length + 'か所の価格があります' + (ds.length ? '（' + md(ds[0]) + '〜' + md(ds[ds.length - 1]) + '時点）' : '') + '。' : 'まだ価格がありません。';
+    $('priceStatus').textContent += shops.n ? ' 店の情報は' + shops.n + 'か所（' + md(shops.at) + '時点）。' : ' 店の情報はまだありません。';
   }
 
   /* ---------- 状態 ----------
@@ -1957,7 +1991,7 @@ const HW = (() => {
   ];
   function chipsOf(r) {
     const out = [], seen = new Set(); let rest = 0;
-    for (const k of ['conv', 'food', 'shop']) for (const i of r.items) {
+    for (const k of ['conv', 'food', 'shop']) for (const i of itemsOf(r).list) {
       if (i.k !== k) continue;
       const c = CHAINS.find(x => x[0].test(i.name));
       if (c) { if (!seen.has(c[1])) { seen.add(c[1]); out.push({ t: c[1], bg: c[2], fg: c[3] || '#fff', rank: k === 'conv' ? 0 : 1 }); } }
@@ -2428,7 +2462,7 @@ const HW = (() => {
     all.forEach((x, i) => {
       const r = x.r, next = i === 0; let li = rowMap.get(r.id); keep.add(r.id);
       if (!li) { li = el('li', 'fac'); li._b = el('button', 'fac__b'); li._b.type = 'button'; li._g = el('span', 'fac__segs'); li.append(li._g, el('span', 'fac__dot'), li._b); rowMap.set(r.id, li); }
-      x.li = li; li._row = r; const c = chosen(r), sig = [next, x.types, r.name, r.goal, r.flags, c && c.key, crowdOf(r), r.items.length, board.clientWidth, H, S.scale].join('|');
+      x.li = li; li._row = r; const c = chosen(r), sig = [next, x.types, r.name, r.goal, r.flags, c && c.key, crowdOf(r), r.items.length, shopVer, board.clientWidth, H, S.scale].join('|');
       const f = fmtDist(Math.max(0, x.d)), sec = tl.sec(x.d), e = next ? [sec < 45 ? 'まもなく' : 'あと' + mins(sec), hhmm(now + sec * 1000) + '着'] : [hhmm(now + sec * 1000) + '着'];
       const fresh = li._sig !== sig;
       if (fresh) { li._sig = sig; li.className = 'fac t-' + TI[x.types[0]].key + (next ? ' is-next' : '') + (next && r.forks.length && !r.goal ? ' has-sub' : ''); li.style.setProperty('--c', 'var(--' + TI[x.types[0]].key + ')'); li._b.replaceChildren(...rowBody(x, next, cx)); li._d = ''; }
@@ -2461,7 +2495,9 @@ const HW = (() => {
       const r = fuels[0], p = priceOf(r), y = p && p.p[S.oil], n = el('span', 'card__n'), l = el('span', 'card__l'); n.append(name(r)); l.dataset.fit = '0.7';
       if (y) { const x = el('span', 'card__p' + (oldDate(p.date) ? ' is-old' : '')); x.append(String(y), el('i', '', '円')); n.append(x); }
       l.append(...stationNodes(p && p.x)); if (!l.childNodes.length) l.append(y ? OIL[S.oil] : '価格は未取得');
-      const x = after(fuels, !!fuels[1] && fuels[1].dist - r.dist > 70000); swap(F, [cardHead(ICON.fuel, '給油', r.dist - adv), n, l, x]);
+      const x = after(fuels, !!fuels[1] && fuels[1].dist - r.dist > 70000);
+      const best = cheapest(v.rows, adv), b = best && !best.one && y ? el('span', 'card__b' + (+y === best.y ? ' is-best' : '')) : null;
+      if (b) { b.dataset.fit = '0.72'; if (+y === best.y) b.append(WIDE.matches ? 'この先でいちばん安い' : 'いちばん安い'); else if (WIDE.matches) b.append('最安 ', el('b', '', saLabel(best.r) || label(best.r)), ' ' + best.y + '円　' + km(best.r.dist - adv)); else b.append('最安 ' + best.y + '円　' + km(best.r.dist - adv) + '先'); } swap(F, [cardHead(ICON.fuel, '給油', r.dist - adv), n, ...(b ? [b] : []), l, x]);
     }
     const C = $('cards'), wide = WIDE.matches; C.classList.toggle('is-one', !wide && R.hidden !== F.hidden);
     const far = rests[0] && fuels[0] ? (fuels[0].dist > rests[0].dist ? F : R) : F; R.classList.toggle('is-far', far === R); F.classList.toggle('is-far', far === F); tighten(wide);
@@ -2475,7 +2511,7 @@ const HW = (() => {
   let tightKey = '';
   function tighten(wide) {
     const C = $('cards'), A = $('app'), B = $('board'), key = [wide, A.clientWidth, A.clientHeight, S.scale, $('infoLine').offsetHeight, $('mode').offsetHeight, C.classList.contains('is-one'), $('ahead')._ev, $('cRest').hidden, $('cFuel').hidden, $('cRest')._sig, $('cFuel')._sig].join('|');
-    if (key === tightKey) return; tightKey = key; $('cTime').hidden = true; const need = 53 + 3.05 * 60 * S.scale + ($('ahead')._ev || 0), bad = () => wide ? C.scrollHeight > C.clientHeight + 1 : B.clientHeight < need;
+    if (key === tightKey) return; tightKey = key; $('cTime').hidden = true; const need = 53 + 3.05 * (B.clientHeight < 330 ? 52 : 60) * S.scale + ($('ahead')._ev || 0), bad = () => wide ? C.scrollHeight > C.clientHeight + 1 : B.clientHeight < need;
     let lv = 0; C.dataset.lv = 0; while (lv < 5 && bad()) { lv += !wide && lv === 2 ? 2 : 1; C.dataset.lv = lv; } for (const id of ['cRest', 'cFuel']) fitAll($(id));
   }
   function renderDock(now, cx) {
@@ -2515,7 +2551,7 @@ const HW = (() => {
       renderBar(now, c2); renderInfo(now, c2, tl, w); renderMode(now, c2); renderDock(now, c2); renderBoard(now, c2, tl, evs); renderCards(now, c2, tl);
       Led.set(drivePages(now, c2, tl, evs, w)); announce(now, c2, evs);
     }
-    if (trk && !st.sim) saveLast(now); pullPrices();
+    if (trk && !st.sim) saveLast(now); pullPrices(); pullShops();
   }
 
   /* ---------- 場所 ---------- */
@@ -2679,14 +2715,15 @@ const HW = (() => {
       if (r.flags & 1) {
         const x = sec('給油'), g = r.items.find(i => i.k === 'fuel'), p = priceOf(r), l = el('div', 'line'); if (p) l.append(...stationNodes(p.x)); else if (g) l.append(g.name + (g.h24 ? '（24時間）' : '')); if (l.childNodes.length) x.append(l);
         if (p) { const t = el('div', 'ptable'); OIL.forEach((n, i) => { const q = el('div', '', n), b = el('b', '', p.p[i] || '--'); b.append(el('i', '', ' 円')); q.append(b); t.append(q); }); x.append(t); if (p.x && p.x.big) x.append(el('p', '', 'セルフは大型車以外です。')); x.append(el('p', '', (demo ? '架空の価格です。' : md(p.date) + '時点の価格です。') + (p.guess ? '上り・下りのどちらの価格か確認できていません。' : ''))); }
-        else x.append(el('p', '', '価格はまだ取り込まれていません。「設定」の「給油価格」から取り込めます。'));
+        else x.append(el('p', '', '価格はまだ取り込まれていません。「設定」の「給油価格・店の情報」から取り込めます。'));
       }
+      const it = itemsOf(r);
       for (const [ks, t] of [[['conv'], 'コンビニ'], [['food'], '飲食店'], [['shop'], '売店・そのほかの店'], [['ev', 'etc'], '設備']]) {
-        const q = r.items.filter(i => ks.includes(i.k)); if (!q.length) continue;
-        const u = el('ul', 'items'); for (const i of q) { const c = CHAINS.find(x => x[0].test(i.name)), li = el('li', '', c ? '' : i.name); if (c) li.append(chip({ t: i.name, bg: c[2], fg: c[3] || '#fff' })); if (i.h24) li.append(el('small', '', '24時間')); u.append(li); } sec(t).append(u);
+        const q = it.list.filter(i => ks.includes(i.k)); if (!q.length) continue;
+        const u = el('ul', 'items'); for (const i of q) { const c = CHAINS.find(x => x[0].test(i.name)), li = el('li', '', c ? '' : i.name); if (c) li.append(chip({ t: i.name, bg: c[2], fg: c[3] || '#fff' })); if (i.h24) li.append(el('small', '', '24時間')); else if (i.h) li.append(el('small', '', i.h.replace(/~/g, '〜'))); u.append(li); } sec(t).append(u);
       }
-      const x = sec(''); if (!r.items.some(i => ['conv', 'food', 'shop'].includes(i.k))) x.append(el('p', 'status-line', dataset.v >= 2 ? '店の情報は地図データに登録されていません。' : '店の情報を出すには、道路データをもう一度ダウンロードしてください。'));
-      x.append(el('p', '', '店の情報はOpenStreetMapによるもので、実際と異なることがあります。')); if (!demo) { const q = el('a', 'btn linkbtn', 'ネットで調べる'); q.target = '_blank'; q.rel = 'noopener'; q.href = 'https://www.google.com/search?q=' + encodeURIComponent(saLabel(r) + ' ' + udText(r.ud, r.route) + ' ' + r.route + ' 店舗 営業時間'); x.append(q); }
+      const x = sec(''); if (!it.list.some(i => ['conv', 'food', 'shop'].includes(i.k))) x.append(el('p', 'status-line', dataset.v >= 2 ? '店の情報は地図データに登録されていません。' : '店の情報を出すには、道路データをもう一度ダウンロードしてください。'));
+      x.append(el('p', '', it.src ? '店の情報は' + { E: 'NEXCO東日本', C: 'NEXCO中日本', W: 'NEXCO西日本', S: '首都高' }[it.src] + 'の公式サイトによるものです（' + md(shops.at) + '時点）。' + (it.both ? '上り・下りの向きが分からないため、両方にある店だけを出しています。' : '') : '店の情報はOpenStreetMapによるもので、実際と異なることがあります。')); if (!demo) { const q = el('a', 'btn linkbtn', 'ネットで調べる'); q.target = '_blank'; q.rel = 'noopener'; q.href = 'https://www.google.com/search?q=' + encodeURIComponent(saLabel(r) + ' ' + udText(r.ud, r.route) + ' ' + r.route + ' 店舗 営業時間'); x.append(q); }
     }
     if (r.forks.length) {
       const x = sec('進む方向'), seen = new Set(), any = chosen(r), btn = (b, on) => {
@@ -2714,19 +2751,19 @@ const HW = (() => {
     const now = Date.now(), cx = engine && ctx(now); if (!cx) return; const fuel = kind === 'fuel', adv = cx.adv, tl = timeline(cx, now), sec = sheet(fuel ? 'この先の給油所' : 'この先の休憩施設'), s = sec('');
     const a = cx.view.rows.filter(r => (fuel ? r.flags & 1 : isSA(r)) && r.dist - adv > 0).slice(0, 25), far = Math.round((cx.view.reach - adv) / 1000), price = r => { const p = fuel && priceOf(r); return p && p.p[S.oil] ? { y: p.p[S.oil], p } : null; };
     if (!a.length) s.append(el('p', 'status-line', 'この先' + far + 'kmに、' + (fuel ? '給油所' : 'SA・PA') + 'は見つかりません。'));
-    const ps = a.map(price).filter(Boolean).map(x => +x.y), min = ps.length > 1 ? Math.min(...ps) : 0; if (fuel && a.length) s.append(el('p', '', '価格は' + OIL[S.oil] + '（1リットル）です。'));
+    const best = fuel ? cheapest(cx.view.rows, adv) : null, min = best && !best.one ? best.y : 0; if (fuel && a.length) s.append(el('p', '', '価格は' + OIL[S.oil] + '（1リットル）です。「いちばん安い」は150km先までで比べています。'));
     a.forEach((r, i) => {
       const d = r.dist - adv, f = fmtDist(d), b = el('button', 'lst'), x = el('span', 'lst__d', f.n), m = el('span', 'lst__m'), c = el('span', 'lst__c'), p = price(r), e = el('span', 'lst__p' + (p && oldDate(p.p.date) ? ' is-old' : '')); b.type = 'button';
       x.append(el('i', '', f.u), el('small', '', hhmm(now + tl.sec(d) * 1000) + '着')); m.append(el('b', '', saLabel(r) || label(r)), c);
-      if (fuel) { const q = priceOf(r); c.append(...stationNodes(q && q.x)); if (p) { e.append(String(p.y), el('i', '', '円')); if (min && +p.y === min) e.append(el('small', '', 'いちばん安い')); } else c.append('価格は未取得'); }
+      if (fuel) { const q = priceOf(r); c.append(...stationNodes(q && q.x)); if (p) { e.append(String(p.y), el('i', '', '円')); if (min && +p.y === min && d <= 150000) e.append(el('small', '', 'いちばん安い')); } else c.append('価格は未取得'); }
       else {
         const w = crowdOf(r); if (w != null) c.append(crowdEl(w)); if (r.flags & 1) { const q = el('span', 'amen'); q.innerHTML = ICON.fuel; q.title = '給油所あり'; c.append(q); } if (r.flags & 2) { const q = el('span', 'amen amen--ev'); q.innerHTML = ICON.ev; q.title = 'EV充電あり'; c.append(q); }
-        c.append(...brandNodes(r, 6)); if (!r.items.length && w == null) c.append('店の登録なし');
+        c.append(...brandNodes(r, 6)); const fd = itemsOf(r).list.filter(i => i.k === 'food' && !CHAINS.some(x => x[0].test(i.name)) && !/^(レストラン|フードコート|軽食・フードコート|カフェ|テイクアウト|食堂)$/.test(i.name)); if (fd.length) m.append(el('span', 'lst__f', fd.slice(0, 4).map(i => i.name).join('、') + (fd.length > 4 ? ' など' : ''))); if (!itemsOf(r).list.length && w == null) c.append('店の登録なし');
       }
       b.append(x, m, e); b.onclick = () => openInfo(r, () => openList(kind)); s.append(b);
       const g = a[i + 1] && a[i + 1].dist - r.dist; if (fuel && g > 70000) s.append(el('p', 'lst__gap', '次の給油所まで ' + km(g)));
     });
-    if (a.length) s.append(el('p', '', demo ? '架空の情報です。' : fuel ? '価格はNEXCO3社の一覧の値です。' : '混雑の出典：JARTIC。情報のあるSA・PAだけに出ます。店はOpenStreetMapの登録です。')); showInfo();
+    if (a.length) s.append(el('p', '', demo ? '架空の情報です。' : fuel ? '価格はNEXCO3社の一覧の値です。' : '混雑の出典：JARTIC。情報のあるSA・PAだけに出ます。店は各社の公式サイト、載っていない所は地図データの登録です。')); showInfo();
   }
   function openTraffic() {
     const now = Date.now(), cx = engine && !home.open && ctx(now); if (!cx) { if (engine) openPlan(); return; } const sec = sheet('この先の交通情報'), s = sec(''), fresh = tfFresh(now), list = trafficAhead(cx, now);
@@ -2762,7 +2799,7 @@ const HW = (() => {
   }
   function makeDemoPrices() {
     const d = new Date(Date.now() - 864e5), date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), x = { brand: 'デモ石油', self: true, hours: '24時間' };
-    return { あおば: [{ ud: 2, p: [171, 182, 151], date, x }, { ud: 1, p: [173, 184, 152], date, x }], やまびこ: [{ ud: 0, p: [176, 187, 155], date }] };
+    return { あおば: [{ ud: 2, p: [171, 182, 151], date, x }, { ud: 1, p: [173, 184, 152], date, x }], ほたる: [{ ud: 0, p: [168, 179, 149], date, x }], やまびこ: [{ ud: 0, p: [176, 187, 155], date }] };
   }
   async function startDemo() {
     demoPrices = makeDemoPrices();
@@ -2780,7 +2817,7 @@ const HW = (() => {
 
   /* ---------- データ ---------- */
   function resetHome() { Object.assign(home, { b: null, near: null, nearKey: '', sig: '', open: false }); $('home').textContent = ''; }
-  function useDataset(D) {
+  function useDataset(D) { shopMemo.clear();
     dataset = D; engine = HW.Engine(D); trk = new HW.Tracker(engine, imu); trk.useImu = !!S.imu; look = null; routeDef = null; prefAt = null; wx.view = null; wx.pts = []; tf.needKey = null; tf.ver++;
     for (const li of rowMap.values()) li.remove(); rowMap.clear(); resetHome(); fillRoutes(); renderDataStatus(); render();
   }
@@ -2869,7 +2906,7 @@ const HW = (() => {
       catch (e) { tfSay('つながりませんでした（' + (e.message || e) + '）。claude.ai上のページでは使えません。', true); }
     };
     $('gasUrl').onchange = e => { const u = e.target.value.trim(); if (u && !/^https:\/\/script\.google\.com\//.test(u)) { setPriceBusy('script.google.com で始まるURLを入れてください。', true); return; } S.gasUrl = u; save(); setPriceBusy(u ? 'URLを保存しました。' : 'URLを消しました。'); if (u) pullPrices(true); };
-    $('btnGas').onclick = () => { if (!S.gasUrl) { setPriceBusy('先にウェブアプリのURLを入れてください。', true); return; } pullPrices(true); };
+    $('btnGas').onclick = () => { if (!S.gasUrl) { setPriceBusy('先にウェブアプリのURLを入れてください。', true); return; } pullPrices(true).then(() => pullShops(true)).then(m => { if (m) $('priceBusy').textContent += ' ' + m; }); };
     $('btnDemo').onclick = startDemo;
     $('btnSimStart').onclick = () => { const sel = $('routeSel'), id = Number(sel.value); S.simRoute = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : ''; save(); $('sheet').close(); if (engine.route) endRoute(); startSim(engine.startOnRoute(id), S.simScale); };
     $('btnDownload').onclick = () => runData(async () => { const t = await fetchOverpass(); await processText(t, 'overpass'); });
@@ -2893,6 +2930,7 @@ const HW = (() => {
   async function init() {
     document.documentElement.style.setProperty('--scale', S.scale); bind(); buildSheet(); updateHow(); render(); Led.start();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+    try { const o = await Store.get('shops'); if (o && o.list) setShops(o); } catch (e) { /* なし */ } shopReady = true;
     try { const D = await Store.get('dataset'); if (D && D.v >= 1 && D.lat && D.lat.length) { useDataset(D); restoreLast(Date.now()); startGPS(); } else resumed = true; } catch (e) { /* 保存領域が使えない環境: 毎回読み込みが必要 */ }
     render(); setInterval(() => { if (!document.hidden) { render(); if ($('plan').open && P.cands && P.ver !== tf.ver && !P.edit) drawPlan(); } }, 1000);
   }

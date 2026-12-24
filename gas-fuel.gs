@@ -1,17 +1,21 @@
 /**
- * 高速道路ナビゲーション：給油価格の取り込み（Google Apps Script）
- * NEXCO東日本・中日本・西日本が公開している価格一覧を読み、アプリに渡します。自分専用で使ってください。
- * 同じ一覧は6時間以内に取り直しません。
+ * 高速道路ナビゲーション：給油価格と、SA・PAの店の取り込み（Google Apps Script）
+ * NEXCO東日本・中日本・西日本の価格一覧と、3社＋首都高の公式サイトの店の情報を読み、自分のアプリに渡します。
+ * 自分専用で使ってください。価格は6時間以内、店の情報は30日以内に取り直しません。
  *
  * 置き方
  *  1. script.google.com のプロジェクトに、中身を全部これに置き換えて保存
  *  2. 左の「サービス」＋ → Drive API を追加（PDFから文字を取り出すのに使います）
  *  3. testAll を実行して、3社とも件数が出ることを確認
- *  4. デプロイ → 新しいデプロイ → ウェブアプリ（実行: 自分 / アクセス: 全員）→ URLをアプリの設定に貼る
+ *  4. updateShops を実行（店の情報を集める。1回押せば、あとは自動で続きを読み、15分ほどで終わる。以後は30日ごとに自動）
+ *  5. デプロイ → 新しいデプロイ → ウェブアプリ（実行: 自分 / アクセス: 全員）→ URLをアプリの設定に貼る
+ *
+ * 前の版から更新するとき：中身を置き換えて保存 → updateShops を実行 → デプロイを管理 → 鉛筆 → 新バージョン → デプロイ。URLはそのまま。
  */
 var SOURCES = { east: '東日本', central: '中日本', west: '西日本' };
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.what === 'shops') return ContentService.createTextOutput(shopsJson_()).setMimeType(ContentService.MimeType.JSON);
   var out = { stations: [], errors: [] };
   Object.keys(SOURCES).forEach(function (k) {
     try { out.stations = out.stations.concat(load_(k)); }
@@ -131,3 +135,143 @@ function testAll() {
     }
   });
 }
+
+/* ================= SA・PAの店 ================= */
+var SHOP = {
+  W: 'https://www.w-holdings.co.jp', C: 'https://sapa.c-nexco.co.jp', E: 'https://www.driveplaza.com', S: 'https://www.shutoko-sv.jp',
+  FILE: '高速道路ナビ_店の情報.json', WORK: '高速道路ナビ_店の情報_作業中.json', WAIT: 700, LIMIT: 270000
+};
+
+/** 店の情報を最初から集め直す。6分の制限があるので、少しずつ自動で続ける */
+function updateShops() {
+  var w = { at: day_(new Date()), list: [], queue: [], fail: 0 }, log = [];
+  [['東日本', east_], ['中日本', centralIndex_], ['西日本', westIndex_], ['首都高', shuto_]].forEach(function (x) {
+    try { var n0 = w.list.length, q0 = w.queue.length; x[1](w); log.push(x[0] + ' ' + (w.list.length - n0) + 'か所' + (w.queue.length > q0 ? '（店のページ' + (w.queue.length - q0) + '件）' : '')); }
+    catch (err) { log.push(x[0] + ' 読めません（' + err.message + '）'); }
+  });
+  Logger.log(log.join(' / ')); if (!w.list.length) throw new Error('どの会社の一覧も読めませんでした');
+  saveFile_(SHOP.WORK, w); stepShops();
+}
+
+function stepShops() {
+  var t0 = Date.now(), w = JSON.parse(readFile_(SHOP.WORK) || 'null'); clearTriggers_('stepShops'); if (!w) return;
+  while (w.queue.length && Date.now() - t0 < SHOP.LIMIT) {
+    var q = w.queue.shift(), x = w.list[q[1]];
+    try { Utilities.sleep(SHOP.WAIT); (q[0] === 'C' ? centralShops_ : westShops_)(x, q[2]); } catch (err) { w.fail++; if (!q[3]) { q[3] = 1; w.queue.push(q); } }
+  }
+  if (w.queue.length) {
+    saveFile_(SHOP.WORK, w); ScriptApp.newTrigger('stepShops').timeBased().after(60000).create();
+    Logger.log('途中まで集めました。残り' + w.queue.length + 'ページ。1分後から自動で続けます。このまま閉じて大丈夫です。'); return;
+  }
+  w.list.forEach(function (x) {
+    (x.g || []).forEach(function (id) { var k = WEST_KIND.filter(function (q) { return q[0] === id; })[0]; if (k[2] && !x.s.some(function (y) { return k[3].test(y[4] || ''); })) x.s.push([k[1], k[2], 0]); });
+    delete x.g; x.s = tidy_(x.s);
+  });
+  var good = w.list.filter(function (x) { return x.s.length; });
+  saveFile_(SHOP.FILE, { at: w.at, list: good }); saveFile_(SHOP.WORK, null);
+  clearTriggers_('updateShops'); ScriptApp.newTrigger('updateShops').timeBased().everyDays(30).atHour(4).create();
+  Logger.log('終わりました。店のあるSA・PA ' + good.length + 'か所、店 ' + good.reduce(function (n, x) { return n + x.s.length; }, 0) + '件' + (w.fail ? '（読み直し' + w.fail + '回）' : '') + '。次は30日後に自動で更新します。');
+}
+
+function shopsJson_() {
+  var done = readFile_(SHOP.FILE); if (done) return done;
+  var w = JSON.parse(readFile_(SHOP.WORK) || 'null');
+  return JSON.stringify({ error: w ? '店の情報を集めている途中です（残り' + w.queue.length + 'ページ）' : 'Apps Scriptで updateShops を実行してください' });
+}
+
+/** 動作確認：集まった店を会社ごとに数え、例を出す */
+function testShopList() {
+  var j = JSON.parse(shopsJson_()); if (j.error) { Logger.log(j.error); return; }
+  ['E', 'C', 'W', 'S'].forEach(function (c) {
+    var l = j.list.filter(function (x) { return x.c === c; }), n = function (k) { return l.filter(function (x) { return x.s.some(function (y) { return y[0] === k; }); }).length; };
+    Logger.log({ E: '東日本', C: '中日本', W: '西日本', S: '首都高' }[c] + ': ' + l.length + 'か所（コンビニのある所 ' + n('conv') + '、飲食 ' + n('food') + '、売店 ' + n('shop') + '）' + l.slice(0, 3).map(function (x) { return x.n + ['', '上り', '下り'][x.d] + '=' + x.s.map(function (y) { return y[1]; }).join('・'); }).join(' / '));
+  });
+}
+
+/* ---------- 東日本：条件検索の結果に、全SA・PAの店名が載っている ---------- */
+function east_(w) {
+  var at = {}; [['3020', 'conv'], ['2010', 'food'], ['2020', 'food'], ['2070', 'food'], ['3030', 'food'], ['3010', 'shop'], ['3040', 'shop']].forEach(function (q, i) {
+    if (i) Utilities.sleep(SHOP.WAIT); parseEast_(page_(SHOP.E + '/dp/SAPAServRes?HIGHWAY=AA&ITEM=' + q[0])).forEach(function (x) {
+      var k = x.n + x.d + x.r; if (!at[k]) { at[k] = { c: 'E', n: x.n, d: x.d, r: x.r, s: [] }; w.list.push(at[k]); }
+      x.names.forEach(function (n) { at[k].s.push([q[1], n, 0]); });
+    });
+  });
+  if (!w.list.length) throw new Error('形式が変わっています');
+}
+function parseEast_(h) {
+  return h.split('box-sapa"').slice(1).map(function (b) {
+    var road = /txt-road">([^<]*)</.exec(b), nm = /sapa-detail"[^>]*>([^<]*)</.exec(b), dd = /選択した条件<\/dt>\s*<dd>([\s\S]*?)<\/dd>/.exec(b); if (!nm || !dd) return null;
+    var p = place_(nm[1]); return { n: p.n, d: p.d, r: road ? road[1].trim() : '', names: dd[1].split(/&nbsp;/).map(function (t) { return t.replace(/<[^>]*>/g, '\n').split('\n').map(function (u) { return u.trim(); }).filter(String)[0] || ''; }).filter(String) };
+  }).filter(Boolean);
+}
+
+/* ---------- 中日本：路線図から番号を集め、店舗情報のページを読む ---------- */
+function centralIndex_(w) {
+  var seen = {}, n = 0; (page_(SHOP.C + '/search/highway').match(/<area\b[^>]*>/g) || []).forEach(function (a) {
+    var g = function (k) { var m = new RegExp('\\b' + k + '="([^"]*)"').exec(a); return m ? m[1] : ''; }, nm = g('alt'); if (!nm) return;
+    [['data-up', 1], ['data-down', 2], ['data-out', 1], ['data-in', 2]].forEach(function (q) {
+      var id = g(q[0]); if (!/^\d+$/.test(id) || seen[id]) return; seen[id] = 1; n++;
+      w.list.push({ c: 'C', n: place_(nm).n, d: q[1], r: g('data-roadname'), s: [] }); w.queue.push(['C', w.list.length - 1, id]);
+    });
+  });
+  if (!n) throw new Error('形式が変わっています');
+}
+function centralShops_(x, id) { x.s = parseCentral_(page_(SHOP.C + '/sapa/shop?sapainfoid=' + id)); }
+function parseCentral_(h) {
+  var re = /<h2 class="heading">((?:(?!<\/h2>)[\s\S])*)<\/h2>\s*(?:<p class="time">((?:(?!<\/p>)[\s\S])*)<\/p>\s*)?<p class="[^"]*shop-label">([^<]*)<\/p>/g, m, out = [];
+  while ((m = re.exec(h))) { var n = strip_(m[1]), t = strip_(m[2]), c = strip_(m[3]); out.push([/コンビニ/.test(c) ? 'conv' : /みやげ|ショッピング|売店|物販|宝くじ|くじ/.test(c) ? 'shop' : 'food', n, /^24時間/.test(t) ? 1 : 0, t.length <= 24 ? t : '']); }
+  return out;
+}
+
+/* ---------- 西日本：一覧ファイル＋グルメ・ショッピングのページ ---------- */
+var WEST_KIND = [['service_convenience', 'conv', 'コンビニ', /コンビニ/], ['service_restaurant', 'food', 'レストラン', /レストラン/], ['service_snack', 'food', 'フードコート', /スナック|フードコート/], ['service_cafe', 'food', 'カフェ', /カフェ/],
+  ['service_bakery', 'food', 'ベーカリー', /ベーカリー/], ['service_takeout', 'food', 'テイクアウト', /テイクアウト/], ['service_specialty_gourmet', 'food', '', /飲食専門/], ['service_shopping', 'shop', 'ショッピングコーナー', /ショッピング/], ['service_specialty_shopping', 'shop', '', /専門店/]];
+function westIndex_(w) {
+  var j = JSON.parse(page_(SHOP.W + '/sapa/json/map-search.json').replace(/^\uFEFF/, '')), a = Array.isArray(j) ? j : j.items || j.data || [], n = 0;
+  a.forEach(function (o) {
+    var on = WEST_KIND.filter(function (k) { return o[k[0]]; }); if (!on.length) return; n++;
+    w.list.push({ c: 'W', n: place_(o.sa_pa).n, d: o.up_down_line === 'up' ? 1 : o.up_down_line === 'down' ? 2 : 0, r: String(o.road_name || '').replace(/^[A-Z]+\d+[A-Z]?\s*/, ''), s: [], g: on.map(function (k) { return k[0]; }) });
+    var i = w.list.length - 1; if (on.some(function (k) { return k[1] === 'food'; })) w.queue.push(['W', i, o.id + '/gourmet']); if (on.some(function (k) { return k[1] !== 'food'; })) w.queue.push(['W', i, o.id + '/shopping']);
+  });
+  if (!n) throw new Error('形式が変わっています');
+}
+function westShops_(x, path) { parseWest_(page_(SHOP.W + '/sapa/' + path + '/')).forEach(function (y) { x.s.push(y); }); }
+function parseWest_(h) {
+  var re = /box-tag__area">([^<]*)<[\s\S]*?ttl-heading-06">([^<]*)</g, m, out = [], seen = {};
+  while ((m = re.exec(h))) { var a = strip_(m[1]), n = strip_(m[2]), k = WEST_KIND.filter(function (q) { return q[3].test(a); })[0]; if (!n || seen[n]) continue; seen[n] = 1; out.push([k ? k[1] : 'shop', n, 0, '', a]); }
+  return out;
+}
+
+/* ---------- 首都高：一覧の「あり・なし」 ---------- */
+function shuto_(w) {
+  var n = 0; page_(SHOP.S + '/pa').split(/href="\/pa\//).slice(1).forEach(function (b) {
+    var h = /<h3[^>]*>([^<]*)</.exec(b); if (!h) return; var t = b.normalize('NFKC'), has = function (k) { return t.indexOf('アイコン ' + k + 'あり') >= 0; }, p = place_(h[1]), s = [];
+    if (has('コンビニ')) s.push(['conv', 'コンビニ', 0]); if (has('食堂')) s.push(['food', '食堂', 0]); if (has('カフェ')) s.push(['food', 'カフェ', 0]); if (has('ショッピング')) s.push(['shop', '売店', 0]);
+    w.list.push({ c: 'S', n: p.n, d: p.d, r: '首都高速', s: s }); n++;
+  });
+  if (!n) throw new Error('形式が変わっています');
+}
+
+/* ---------- 共通 ---------- */
+function page_(u) { var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw new Error('応答 ' + r.getResponseCode()); return r.getContentText('UTF-8'); }
+function strip_(h) { return String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').normalize('NFKC').replace(/\s+/g, ' ').trim(); }
+function place_(s) {
+  s = strip_(s); var u = /上り|外回り|西行き|\(上\)/.test(s), d = /下り|内回り|東行き|\(下\)/.test(s);
+  return { n: s.replace(/\([^)]*\)/g, '').replace(/ハイウェイオアシス$/, '').replace(/(サービスエリア|パーキングエリア|SA|PA)$/, '').replace(/\s/g, ''), d: u === d ? 0 : u ? 1 : 2 };
+}
+/** 店名の飾りを取り、同じ店をまとめる */
+function tidy_(s) {
+  var CONV = /セブン.?イレブン|ファミリー ?マート|ローソン|ミニストップ|デイリー ?ヤマザキ|ポプラ|セイコーマート/, out = [], seen = {};
+  var a = s.map(function (y) {
+    var n = strip_(y[1]).replace(/^[■●◆★☆・\s]+/, ''), q = /[『「]([^』」]{2,})[』」]/.exec(n); if (q) n = q[1]; n = n.replace(/\([^)]*\)$/, '').trim();
+    return [CONV.test(n) ? 'conv' : y[0], n, y[2] ? 1 : 0, y[3] || ''];
+  }).filter(function (y) { return y[1] && !/^(ファミポート|ATM|自動販売機|予約弁当|EV.*|宝くじ.*|ガスステーション.*)$/.test(y[1]); });
+  ['conv', 'food', 'shop'].forEach(function (k) { a.forEach(function (y) { var id = y[1].replace(/[\s・\-－ー‐−]/g, '').toLowerCase(); if (y[0] !== k || seen[id]) return; seen[id] = 1; out.push(y[3] ? y : y.slice(0, 3)); }); });
+  if (out.some(function (y) { return y[0] === 'conv' && CONV.test(y[1]); })) out = out.filter(function (y) { return !/^コンビニ(エンス(ストア)?)?$/.test(y[1]); });
+  return out;
+}
+function day_(d) { return Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM-dd'); }
+function file_(name) { var p = PropertiesService.getScriptProperties(), id = p.getProperty('F_' + name); if (id) { try { var f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (err) { /* 消されていたら作り直す */ } } var g = DriveApp.createFile(name, 'null', 'application/json'); p.setProperty('F_' + name, g.getId()); return g; }
+function readFile_(name) { var t = file_(name).getBlob().getDataAsString('UTF-8'); return t === 'null' ? '' : t; }
+function saveFile_(name, o) { file_(name).setContent(JSON.stringify(o)); }
+function clearTriggers_(fn) { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === fn) ScriptApp.deleteTrigger(t); }); }
