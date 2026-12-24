@@ -173,6 +173,14 @@ button.fac__body:active { background: var(--panel); }
 .linkbtn { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
 textarea { width: 100%; min-height: 96px; padding: 10px; border: 1.5px solid var(--lane); border-radius: 10px; background: var(--panel); color: inherit; font: 16px/1.5 var(--f-ja); }
 input[type="url"] { width: 100%; min-height: 46px; padding: 0 10px; border: 1.5px solid var(--lane); border-radius: 10px; background: var(--panel); font-size: 16px; }
+.chips-line { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow: hidden; }
+.brand { flex: none; display: inline-block; white-space: nowrap; font-weight: 700; font-size: .86em; line-height: 1.25; padding: .08em .42em; border-radius: 4px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px rgb(128 128 128 / .45); }
+.fac--next .brand { box-shadow: 0 0 0 1.5px var(--sign-ink); margin: 2px 0; }
+.chips-line .more { flex: none; font-size: .85em; opacity: .75; }
+.sapa .chips-line .brand { font-size: 1em; }
+.items .brand { font-size: 1em; }
+@container (max-width: 560px) { .fac:not(.fac--next) .fac__amen { flex-direction: column; gap: 3px; } .fac:not(.fac--next) .amen { width: clamp(20px, var(--u) * .24, 26px); } }
+@media (max-width: 400px) { .strip .lab { display: none; } }
 .ahead__empty { margin: auto 0; padding-left: var(--rail); color: var(--ink-2); font-size: calc(clamp(15px, 2.6vmin, 22px) * var(--scale)); line-height: 1.6; }
 
 /* ---------- 下段 ---------- */
@@ -1608,6 +1616,51 @@ const HW = (() => {
   }
   const saLabel = r => r.name + (r.types.includes(4) ? 'SA' : 'PA');
   const names = (r, ks) => r.items.filter(x => ks.includes(x.k)).map(x => x.name);
+  /* チェーン店の札：[名前の判定, 表示名, 背景色, 文字色]。色はおおよそ。ロゴや書体はまねない */
+  const CHAINS = [
+    [/セブン[\s\-‐−ー・]*イレブン|7[\s-]*eleven/i, 'セブン-イレブン', '#e8641b'], [/ファミリー\s*マート|family\s*mart/i, 'ファミマ', '#00904a'],
+    [/ローソン|lawson/i, 'ローソン', '#0068b7'], [/ミニストップ|ministop/i, 'ミニストップ', '#1f3f8f'], [/デイリー\s*ヤマザキ|daily\s*yamazaki/i, 'デイリー', '#d7141c'],
+    [/セイコー\s*マート|seicomart/i, 'セイコーマート', '#e56a00'], [/new\s*days|ニューデイズ/i, 'NewDays', '#00754a'],
+    [/スターバックス|starbucks/i, 'スタバ', '#00704a'], [/ドトール|doutor/i, 'ドトール', '#f2b705', '#3a2600'], [/タリーズ|tully/i, 'タリーズ', '#2b1d17'],
+    [/コメダ|komeda/i, 'コメダ', '#7a3b1d'], [/サンマルク/, 'サンマルク', '#8c1d2c'], [/上島珈琲/, '上島珈琲', '#4a2c1a'], [/プロント|pronto/i, 'プロント', '#6b4226'],
+    [/マクドナルド|mcdonald/i, 'マクドナルド', '#c8102e', '#ffd24a'], [/モスバーガー|mos\s*burger/i, 'モス', '#00663a'], [/ケンタッキー|kfc/i, 'ケンタッキー', '#b5121b'],
+    [/ミスタードーナツ|mister\s*donut/i, 'ミスド', '#f29400', '#2b1700'], [/吉野家/, '吉野家', '#e66a00'], [/すき家/, 'すき家', '#c4161c'], [/松屋/, '松屋', '#1d4f9c', '#ffd83d'],
+    [/丸亀製麺/, '丸亀製麺', '#9e1b22'], [/リンガーハット/, 'リンガーハット', '#c62f1f'],
+    [/デモマート/, 'デモマート', '#7b4fc9'], [/カフェあおば/, 'カフェあおば', '#0f7c8c'],
+  ];
+  function chipsOf(r) {
+    const out = [], seen = new Set(); let rest = 0;
+    for (const k of ['conv', 'food', 'shop']) for (const i of r.items) {
+      if (i.k !== k) continue;
+      const c = CHAINS.find(x => x[0].test(i.name));
+      if (c) { if (!seen.has(c[1])) { seen.add(c[1]); out.push({ t: c[1], bg: c[2], fg: c[3] || '#fff', rank: k === 'conv' ? 0 : 1 }); } }
+      else if (k === 'conv') out.push({ t: i.name, rank: 0 });
+      else rest++;
+    }
+    out.sort((a, b) => a.rank - b.rank);
+    return { out, rest };
+  }
+  function chip(c) { const x = el('span', 'brand', c.t); if (c.bg) { x.style.background = c.bg; x.style.color = c.fg; } return x; }
+  function chipLine(r, cls, max) {
+    const { out, rest } = chipsOf(r); if (!out.length && !rest) return null;
+    const box = el('span', cls), more = rest + Math.max(0, out.length - max);
+    for (const c of out.slice(0, max)) box.append(chip(c));
+    if (more) box.append(el('span', 'more', (out.length ? 'ほか' : '飲食・店 ') + more + '件'));
+    return box;
+  }
+  /* 入りきらない札は途中で切らずに「ほか◯件」へまとめる */
+  function fitChips(root) {
+    for (const box of root.querySelectorAll('.chips-line')) {
+      let more = box.querySelector('.more');
+      while (box.scrollWidth > box.clientWidth + 1) {
+        const c = box.querySelectorAll('.brand'); if (c.length <= 1) break;
+        c[c.length - 1].remove();
+        if (!more) { more = el('span', 'more'); more.dataset.n = 0; box.append(more); }
+        const n = Number(more.dataset.n || (/\d+/.exec(more.textContent) || [0])[0]) + 1;
+        more.dataset.n = n; more.textContent = 'ほか' + n + '件';
+      }
+    }
+  }
   const facText = r => { const a = [...names(r, ['conv']), ...names(r, ['food']), ...names(r, ['shop'])]; return a.join('・'); };
   function priceEl(r) {
     const p = priceOf(r), v = p && p.p[S.oil]; if (!v) return null;
@@ -1619,7 +1672,7 @@ const HW = (() => {
   function strip(id, row, fill) {
     const box = $(id), tmp = el('div'); fill(tmp);
     box._row = row; box.disabled = !row; box.hidden = false;
-    if (strips[id] !== tmp.innerHTML) { strips[id] = tmp.innerHTML; box.replaceChildren(...tmp.childNodes); }
+    if (strips[id] !== tmp.innerHTML) { strips[id] = tmp.innerHTML; box.replaceChildren(...tmp.childNodes); fitChips(box); }
   }
   function renderFuel(now, dr) {
     const on = engine && st.onHw && st.view, adv = dr.adv;
@@ -1640,7 +1693,7 @@ const HW = (() => {
     strip('sapa', q, t => {
       const f = fmtDist(q.dist - adv);
       t.insertAdjacentHTML('beforeend', ICON.cup);
-      t.append(el('span', 'lab', '次の休憩'), el('b', '', saLabel(q)), el('span', 'fuel__d', f.n + ' ' + f.u), el('span', 'txt', facText(q) || '設備は未登録'));
+      t.append(el('span', 'lab', '次の休憩'), el('b', '', saLabel(q)), el('span', 'fuel__d', f.n + ' ' + f.u), chipLine(q, 'txt chips-line', 4) || el('span', 'txt', '設備は未登録'));
     });
   }
   const shownRows = adv => st.view.rows.map(r => ({ r, dist: r.dist - adv, types: r.types.filter(t => S.types[TI[t].key]) })).filter(x => x.dist > 0 && x.types.length);
@@ -1663,7 +1716,7 @@ const HW = (() => {
     const sig = els.map(x => x.outerHTML).join('');
     if (sig === boardSig) { [...list.children].forEach((c, i) => { c._row = els[i]._row; }); return; }
     const fi = [...list.children].findIndex(c => c.contains(document.activeElement));
-    boardSig = sig; list.replaceChildren(...els);
+    boardSig = sig; list.replaceChildren(...els); fitChips(list);
     if (fi >= 0 && list.children[fi]) { const b = list.children[fi].querySelector('button'); if (b) b.focus({ preventScroll: true }); }
   }
   const isSA = r => r.types.includes(4) || r.types.includes(5);
@@ -1683,7 +1736,7 @@ const HW = (() => {
       const seen = new Set();
       list.forEach(b => { const k = b.ref + wayText(b); if (seen.has(k)) return; if (seen.size) sub.append('　'); seen.add(k); if (b.ref) sub.append(el('span', 'sh', b.ref)); if (b.name || !b.ref) sub.append(wayText(b)); });
       main.append(sub);
-    } else if (isSA(r)) { const t = facText(r); if (t) main.append(el('span', 'fac__sub', t)); }
+    } else if (isSA(r)) { const c = chipLine(r, 'fac__sub chips-line', 3); if (c) main.append(c); }
     const am = el('span', 'fac__amen');
     if (r.flags & 1) am.insertAdjacentHTML('beforeend', '<span class="amen" title="給油所あり">' + ICON.fuel + '</span>');
     if (r.flags & 2) am.insertAdjacentHTML('beforeend', '<span class="amen amen--ev" title="EV充電あり">' + ICON.ev + '</span>');
@@ -1719,7 +1772,7 @@ const HW = (() => {
       }
       for (const [ks, t] of [[['conv'], 'コンビニ'], [['food'], '飲食店'], [['shop'], '売店・そのほかの店'], [['ev', 'etc'], '設備']]) {
         const a = r.items.filter(i => ks.includes(i.k)); if (!a.length) continue;
-        const u = el('ul', 'items'); for (const i of a) { const li = el('li', '', i.name); if (i.h24) li.append(el('small', '', '24時間')); u.append(li); } sec(t).append(u);
+        const u = el('ul', 'items'); for (const i of a) { const c = CHAINS.find(x => x[0].test(i.name)), li = el('li', '', c ? '' : i.name); if (c) li.append(chip({ t: i.name, bg: c[2], fg: c[3] || '#fff' })); if (i.h24) li.append(el('small', '', '24時間')); u.append(li); } sec(t).append(u);
       }
       const x = sec(''); if (!r.items.some(i => ['conv', 'food', 'shop'].includes(i.k))) x.append(el('p', 'status-line', dataset.v === 2 ? '店の情報は地図データに登録されていません。' : '店の情報を出すには、道路データをもう一度ダウンロードしてください。'));
       x.append(el('p', '', '店の情報はOpenStreetMapによるもので、実際と異なることがあります。'));
@@ -1950,6 +2003,7 @@ const HW = (() => {
   }
 
   function bind() {
+    window.addEventListener('resize', () => { boardSig = ''; for (const k in strips) delete strips[k]; setTimeout(render, 100); });
     $('infoClose').onclick = () => $('info').close();
     $('info').addEventListener('click', e => { if (e.target === $('info')) $('info').close(); });
     $('board').addEventListener('pointerdown', () => { held = Date.now(); });
