@@ -181,6 +181,11 @@ input[type="url"] { width: 100%; min-height: 46px; padding: 0 10px; border: 1.5p
 .items .brand { font-size: 1em; }
 @container (max-width: 560px) { .fac:not(.fac--next) .fac__amen { flex-direction: column; gap: 3px; } .fac:not(.fac--next) .amen { width: clamp(20px, var(--u) * .24, 26px); } }
 @media (max-width: 400px) { .strip .lab { display: none; } }
+.strip.fuel { flex-wrap: wrap; }
+.strip .gs { flex-basis: 100%; padding-left: calc(1.35em + 8px); }
+.gs { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; color: var(--ink-2); }
+.gs__self { font-weight: 700; color: var(--ink); }
+.gs__hours.is-limited { color: var(--warn); font-weight: 700; }
 .ahead__empty { margin: auto 0; padding-left: var(--rail); color: var(--ink-2); font-size: calc(clamp(15px, 2.6vmin, 22px) * var(--scale)); line-height: 1.6; }
 
 /* ---------- 下段 ---------- */
@@ -353,15 +358,10 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <h3>給油価格</h3>
       <div class="field"><span class="field__label">表示する油種</span><div class="chips" id="segOil"></div></div>
       <p class="status-line" id="priceStatus"></p>
-      <p>価格は<a id="gsLink" href="https://highwaygs.jp/" target="_blank" rel="noopener">高速GS</a>（highwaygs.jp）の路線ページから取り込みます。ページを開いて全文を選択・コピーし、下に貼り付けてください。</p>
-      <div class="field"><label class="field__label" for="pasteBox">コピーした文章</label><textarea id="pasteBox" placeholder="海老名SA　レギュラー208円　ハイオク219円 …"></textarea></div>
-      <div class="field"><span class="field__label">そのページの向き</span><div class="chips" id="segPasteDir"></div></div>
-      <div class="btnrow"><button type="button" class="btn btn--primary" id="btnPaste">取り込む</button><button type="button" class="btn btn--quiet" id="btnPriceClear">価格を消す</button></div>
-      <details class="how"><summary>自動で取り込む（自分のサイトに置いた場合）</summary>
-        <p>配布一式の gas-fuel.gs を自分のGoogle Apps Scriptに置き、ウェブアプリのURLを入れると、走っている路線の価格だけを半日に1回まで自動で取り込みます。</p>
-        <div class="field"><label class="field__label" for="gasUrl">ウェブアプリのURL</label><input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
-        <div class="btnrow"><button type="button" class="btn" id="btnGas">この先の路線を今すぐ更新</button></div>
-      </details>
+      <p>NEXCO東日本・中日本・西日本の価格一覧を、自分のGoogle Apps Script（配布一式の gas-fuel.gs）を通して取り込みます。そのウェブアプリのURLを一度入れれば、あとは半日に1回まで自動で更新します。</p>
+      <div class="field"><label class="field__label" for="gasUrl">ウェブアプリのURL</label><input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
+      <div class="btnrow"><button type="button" class="btn btn--primary" id="btnGas">今すぐ更新</button><button type="button" class="btn btn--quiet" id="btnPriceClear">価格を消す</button></div>
+      <p>公式の一覧：<a href="https://www.driveplaza.com/" target="_blank" rel="noopener">東日本</a>・<a href="https://sapa.c-nexco.co.jp/guide/gs" target="_blank" rel="noopener">中日本</a>・<a href="https://www.w-holdings.co.jp/service/gas/price/" target="_blank" rel="noopener">西日本</a></p>
       <p class="busy" id="priceBusy" aria-live="polite"></p>
     </section>
     <section id="secImu">
@@ -1390,15 +1390,16 @@ const HW = (() => {
   let prices = {}, priceAt = {}, demoPrices = null, gasBusy = false;
   try { const o = JSON.parse(localStorage.getItem(PKEY) || '{}'); prices = o.p || {}; priceAt = o.at || {}; } catch (e) { /* なし */ }
   const savePrices = () => { try { localStorage.setItem(PKEY, JSON.stringify({ p: prices, at: priceAt })); } catch (e) { /* 保存できなくても表示はする */ } };
+  const pkey = n => String(n || '').replace(/[ヶヵ]/g, 'ケ');   // 駒ヶ岳と駒ケ岳をそろえる
   function addPrices(list, ud, slug) {
     for (const x of list) {
-      const a = (prices[x.name] || []).filter(y => !(y.ud === ud && (!slug || !y.slug || y.slug === slug)));
-      a.push({ ud, slug: slug || '', p: x.p, date: x.date }); prices[x.name] = a;
+      const a = (prices[pkey(x.name)] || []).filter(y => !(y.ud === ud && (!slug || !y.slug || y.slug === slug)));
+      a.push({ ud, slug: slug || '', p: x.p, date: x.date, x: x.x }); prices[pkey(x.name)] = a;
     }
     savePrices();
   }
   function priceOf(r) {
-    let a = (demo ? demoPrices : prices)[r.name]; if (!a) return null;
+    let a = demo ? demoPrices[r.name] : prices[pkey(r.name)]; if (!a) return null;
     const slug = HW.gsSlug(r.route), s1 = a.filter(x => x.slug && x.slug === slug), s2 = a.filter(x => !x.slug || !slug);
     a = s1.length ? s1 : s2; if (!a.length) return null;
     const d = r.ud && a.filter(x => x.ud === r.ud); if (d && d.length) return d[0];
@@ -1407,28 +1408,32 @@ const HW = (() => {
   }
   const oldDate = d => !d || Date.now() - new Date(d + 'T00:00').getTime() > 8 * 864e5;
   const md = d => d ? d.slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/') : '日付不明';
-  async function pullPrices(names, manual) {
-    if (!S.gasUrl || gasBusy || demo || (!manual && !navigator.onLine)) return;
-    const now = Date.now(), slugs = [...new Set(names.map(HW.gsSlug).filter(Boolean))].slice(0, 4).filter(x => manual || now - (priceAt[x] || 0) > 432e5);
-    if (!slugs.length) { if (manual) setPriceBusy('対象の路線が分かりません。高速道路の走行中か試走中に押してください。', true); return; }
-    gasBusy = true; if (manual) setPriceBusy('取り込んでいます…');
+  async function pullPrices(manual) {
+    if (!S.gasUrl || gasBusy || demo) return;
+    if (!manual && (!navigator.onLine || Date.now() - (priceAt.all || 0) < 432e5)) return;
+    gasBusy = true; if (manual) setPriceBusy('取り込んでいます…（1分ほどかかることがあります）');
     try {
-      const res = await fetch(S.gasUrl + (S.gasUrl.includes('?') ? '&' : '?') + 'r=' + slugs.join(',')); if (!res.ok) throw new Error('HTTP ' + res.status);
-      const j = await res.json(); let n = 0;
-      for (const x of j.pages || []) { const l = HW.parsePrices(x.text); n += l.length; if (l.length) addPrices(l, x.dir, x.slug); }
-      if (n) { for (const x of slugs) priceAt[x] = now; } else for (const x of slugs) priceAt[x] = now - 396e5;
-      savePrices(); if (manual) setPriceBusy(n ? n + 'か所の価格を取り込みました。' : '価格を読み取れませんでした。', !n);
+      const res = await fetch(S.gasUrl); if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json(), got = [];
+      for (const x of j.stations || []) {
+        const l = HW.parsePrices(x.name + '\nレギュラー' + x.p[0] + '円 ハイオク' + x.p[1] + '円 軽油' + x.p[2] + '円 ' + (x.date || '').replace(/-/g, '/'));
+        if (l.length) { l[0].x = { brand: x.brand || '', self: x.self, big: x.big, hours: x.hours || '' }; got.push([l, x.dir]); }
+      }
+      if (!got.length) throw new Error((j.errors || []).join('／') || '価格がありません');
+      const failed = (j.errors || []).length;
+      if (!failed) prices = {};            // 全社そろったときは入れ替える
+      for (const [l, dir] of got) addPrices(l, dir, '');
+      priceAt = { all: failed ? Date.now() - 396e5 : Date.now() }; savePrices();
+      if (manual) setPriceBusy(got.length + 'か所の価格を取り込みました。' + (failed ? '一部は失敗：' + j.errors.join('／') : ''), !!failed);
     } catch (e) {
-      for (const x of slugs) priceAt[x] = now - 426e5;                         // 失敗したら10分あける
-      if (manual) setPriceBusy('取り込めませんでした（' + (e.message || e) + '）。claude.ai上のページでは使えません。貼り付けで取り込んでください。', true);
+      priceAt = { all: Date.now() - 426e5 }; savePrices();                     // 失敗したら10分あける
+      if (manual) setPriceBusy('取り込めませんでした（' + (e.message || e) + '）。claude.ai上のページでは使えません。', true);
     } finally { gasBusy = false; priceStatus(); render(); }
   }
   function setPriceBusy(t, bad) { $('priceBusy').textContent = t || ''; $('priceBusy').classList.toggle('is-err', !!bad); }
   function priceStatus() {
     const ks = Object.keys(prices), ds = ks.flatMap(k => prices[k].map(x => x.date)).filter(Boolean).sort();
     $('priceStatus').textContent = ks.length ? ks.length + 'か所の価格があります' + (ds.length ? '（' + md(ds[0]) + '〜' + md(ds[ds.length - 1]) + '時点）' : '') + '。' : 'まだ価格がありません。';
-    const v = st.onHw && st.view, r = v && v.rows.find(x => x.flags & 1), slug = r && HW.gsSlug(r.route);
-    $('gsLink').href = 'https://highwaygs.jp/' + (slug ? 'route/' + slug + '-' + (r.ud || 1) + '.html' : '');
   }
 
   let dataset = null, engine = null, realDataset = null, demo = false, busy = false;
@@ -1586,7 +1591,7 @@ const HW = (() => {
     if (!st.onHw || !st.view) return screen('off');
     if (st.page && now - st.pageAt > 45000) goPage(0);
     renderBoard(now, dr);
-    pullPrices(st.view.names);
+    pullPrices();
   }
   function renderRoute() {
     const v = st.onHw && st.view, sh = $('shield'), rn = $('rname');
@@ -1668,6 +1673,16 @@ const HW = (() => {
     x.append(OIL[S.oil] + ' ', el('b', '', v), '円', el('small', '', md(p.date)));
     return x;
   }
+  const GS_BRAND = { ENEOS: ['#e2521b'], apollostation: ['#c8161d'], 'コスモ': ['#1d4f9c'], 'キグナス': ['#00796b'], SOLATO: ['#2e7d32'], 'デモ石油': ['#7b4fc9'] };
+  /* ブランド・セルフ/フル・営業時間の一行。分からない項目は出さない */
+  function stationEl(info) {
+    if (!info || (!info.brand && info.self == null && !info.hours)) return null;
+    const box = el('span', 'gs');
+    if (info.brand) box.append(chip({ t: info.brand, bg: (GS_BRAND[info.brand] || [])[0], fg: '#fff' }));
+    if (info.self != null) box.append(el('span', 'gs__self', info.self ? 'セルフ' : 'フル'));
+    if (info.hours) box.append(el('span', 'gs__hours' + (/24時間/.test(info.hours) ? '' : ' is-limited'), info.hours.replace(/~/g, '〜')));
+    return box;
+  }
   const strips = {};
   function strip(id, row, fill) {
     const box = $(id), tmp = el('div'); fill(tmp);
@@ -1686,6 +1701,7 @@ const HW = (() => {
         const f = fmtDist(r.dist - adv);
         t.append(el('span', 'lab', '次の給油'), el('b', '', saLabel(r)), el('span', 'fuel__d', f.n + ' ' + f.u));
         const p = priceEl(r); if (p) t.append(p);
+        const info = priceOf(r), g = info && stationEl(info.x); if (g) t.append(g);
       });
     }
     const q = on && st.view.rows.find(x => (x.types.includes(4) || x.types.includes(5)) && x.dist - adv > 0);
@@ -1767,6 +1783,8 @@ const HW = (() => {
         if (g) x.append(el('p', 'status-line', g.name + (g.h24 ? '（24時間）' : '')));
         if (p) {
           const t = el('div', 'price-table'); OIL.forEach((n, i) => { const d = el('div', '', n), b = el('b', '', p.p[i] || '--'); b.append(el('i', '', ' 円')); d.append(b); t.append(d); });
+          const g = stationEl(p.x); if (g) x.append(g);
+          if (p.x && p.x.big) x.append(el('p', '', 'セルフは大型車以外です。'));
           x.append(t, el('p', '', (demo ? '架空の価格です。' : md(p.date) + '時点の価格です。') + (p.guess ? '上り・下りのどちらの価格か確認できていません。' : '')));
         } else x.append(el('p', '', '価格はまだ取り込まれていません。「設定」の「給油価格」から取り込めます。'));
       }
@@ -1857,7 +1875,8 @@ const HW = (() => {
   }
   function makeDemoPrices() {
     const d = new Date(Date.now() - 864e5), date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    return { あおば: [{ ud: 2, p: [171, 182, 151], date }, { ud: 1, p: [173, 184, 152], date }], やまびこ: [{ ud: 0, p: [176, 187, 155], date }] };
+    const x = { brand: 'デモ石油', self: true, hours: '24時間' };
+    return { あおば: [{ ud: 2, p: [171, 182, 151], date, x }, { ud: 1, p: [173, 184, 152], date, x }], やまびこ: [{ ud: 0, p: [176, 187, 155], date }] };
   }
   async function startDemo() {
     demoPrices = makeDemoPrices();
@@ -1976,7 +1995,6 @@ const HW = (() => {
     chips('segTheme', [['auto', '端末に合わせる'], ['light', '昼'], ['dark', '夜']], k => S.theme === k, k => { S.theme = k; applyLook(); });
     chips('segSim', [[1, '等倍'], [5, '5倍'], [20, '20倍']], n => S.simScale === n, n => { S.simScale = n; if (st.sim && !demo) st.sim.scale = n; });
     chips('segOil', OIL.map((n, i) => [i, n]), i => S.oil === i, i => { S.oil = i; render(); });
-    chips('segPasteDir', [[2, '下り・内回り'], [1, '上り・外回り'], [0, '分からない']], i => S.pasteDir === i, i => { S.pasteDir = i; });
     $('gasUrl').value = S.gasUrl; priceStatus();
     $('chkWake').checked = !!S.wake;
     $('chkImu').checked = !!S.imu;
@@ -2011,14 +2029,9 @@ const HW = (() => {
     $('board').addEventListener('click', e => { const b = e.target.closest('button.fac__body'); if (b) openInfo(b.parentElement._row); });
     $('fuel').onclick = () => openInfo($('fuel')._row); $('sapa').onclick = () => openInfo($('sapa')._row);
     $('navFwd').onclick = () => { goPage(st.page + 1); render(); }; $('navBack').onclick = () => { goPage(st.page - 1); render(); }; $('navHome').onclick = () => { goPage(0); render(); };
-    $('btnPaste').onclick = () => {
-      const l = HW.parsePrices($('pasteBox').value);
-      if (!l.length) { setPriceBusy('価格を読み取れませんでした。路線ページの全文をコピーしたか確かめてください。', true); return; }
-      addPrices(l, S.pasteDir, ''); $('pasteBox').value = ''; setPriceBusy(l.length + 'か所の価格を取り込みました。'); priceStatus(); render();
-    };
     $('btnPriceClear').onclick = () => { prices = {}; priceAt = {}; savePrices(); priceStatus(); setPriceBusy('価格を消しました。'); render(); };
-    $('gasUrl').onchange = e => { const u = e.target.value.trim(); if (u && !/^https:\/\/script\.google\.com\//.test(u)) { setPriceBusy('script.google.com で始まるURLを入れてください。', true); return; } S.gasUrl = u; save(); setPriceBusy(u ? 'URLを保存しました。' : 'URLを消しました。'); };
-    $('btnGas').onclick = () => { if (!S.gasUrl) { setPriceBusy('先にウェブアプリのURLを入れてください。', true); return; } pullPrices(st.view ? st.view.names : [], true); };
+    $('gasUrl').onchange = e => { const u = e.target.value.trim(); if (u && !/^https:\/\/script\.google\.com\//.test(u)) { setPriceBusy('script.google.com で始まるURLを入れてください。', true); return; } S.gasUrl = u; save(); setPriceBusy(u ? 'URLを保存しました。' : 'URLを消しました。'); if (u) pullPrices(true); };
+    $('btnGas').onclick = () => { if (!S.gasUrl) { setPriceBusy('先にウェブアプリのURLを入れてください。', true); return; } pullPrices(true); };
     $('btnMenu').onclick = () => openSheet();
     $('sheetClose').onclick = () => $('sheet').close();
     $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
