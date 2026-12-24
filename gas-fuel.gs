@@ -21,11 +21,11 @@ function doGet() {
 }
 
 function load_(key) {
-  var cache = CacheService.getScriptCache(), hit = cache.get('v3_' + key);
+  var cache = CacheService.getScriptCache(), hit = cache.get('v4_' + key);
   if (hit) return JSON.parse(hit);
   var list = fetchList_(key);
   if (!list.length) throw new Error('価格を読み取れませんでした');
-  cache.put('v3_' + key, JSON.stringify(list), 6 * 3600);
+  cache.put('v4_' + key, JSON.stringify(list), 6 * 3600);
   return list;
 }
 
@@ -50,9 +50,11 @@ function westList_(json, date) {
     if (!name || !p.every(function (v) { return v >= 80 && v <= 400; })) return;
     var d = label.slice(name[0].length) + String(x.up_down_line || '');
     var method = String(x.refueling_method || '');
+    var car = /普通車[:：]([^、,]*)/.exec(method), self = /セルフ/.test(car ? car[1] : method + label) ? true : method ? false : null;
     out.push({ name: name[1], dir: /上下/.test(d) ? 0 : /上/.test(d) ? 1 : /下/.test(d) ? 2 : 0, p: p, date: date,
-      brand: brand_(x.brand_name), self: /セルフ/.test(method + label) ? true : method ? false : null,
-      big: false, hours: String(x.business_hours || '').replace(/<[^>]+>/g, ' ').normalize('NFKC').trim() });
+      brand: brand_(x.brand_name) || String(x.brand_name || '').replace(/<[^>]+>/g, '').trim(), self: self,
+      big: self === true && /大型車[:：][^、,]*(スタッフ|フル)/.test(method),
+      hours: String(x.business_hours || '').replace(/<[^>]+>/g, ' ').normalize('NFKC').replace('24時間営業', '24時間').trim() });
   });
   return out;
 }
