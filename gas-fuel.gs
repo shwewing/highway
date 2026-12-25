@@ -16,6 +16,7 @@ var SOURCES = { east: '東日本', central: '中日本', west: '西日本' };
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.what === 'shops') return ContentService.createTextOutput(shopsJson_()).setMimeType(ContentService.MimeType.JSON);
+  if (e && e.parameter && e.parameter.what === 'orbis') return typeof orbisJson_ === 'function' ? ContentService.createTextOutput(orbisJson_()).setMimeType(ContentService.MimeType.JSON) : json_({ error: 'none' });
   if (e && e.parameter && e.parameter.what === 'link') return json_(link_(e.parameter.u));
   if (e && e.parameter && e.parameter.what === 'geo') return json_(geo_(e.parameter.q));
   var out = { stations: [], errors: [] };
