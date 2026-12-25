@@ -99,6 +99,7 @@ button { cursor: pointer; }
 .fac__segs { position: absolute; z-index: 1; left: 3px; width: calc(var(--roadw) - 6px); top: calc(var(--h) / 2); height: calc(var(--h) * .5 + var(--e) + var(--p)); pointer-events: none; }
 .sg { position: absolute; left: 0; right: 0; min-height: 9px; border-radius: 3px; }
 .sg--jam, .sg--acc { background: #e0261b; } .sg--slow, .sg--haz { background: #f08a00; } .sg--reg, .sg--tire { background: repeating-linear-gradient(135deg, #f7cf1f 0 7px, #23272a 7px 12px); }
+.sg--etc { opacity: .75; background: repeating-linear-gradient(135deg, #f7cf1f 0 4px, #23272a 4px 12px); }
 .sg--closed { background: repeating-linear-gradient(135deg, #e0261b 0 7px, #ffffff 7px 13px); }
 .sg--cam { z-index: 1; min-height: 8px; background: #7a5cf0; box-shadow: 0 0 0 2px #fff; } .sg--tun { left: 2px; right: 2px; border-radius: 2px; background: rgb(0 0 0 / .55); box-shadow: inset 4px 0 0 #8c989f, inset -4px 0 0 #8c989f; }
 .fac__b { position: relative; width: 100%; height: var(--h); display: grid; grid-template-columns: calc(clamp(48px, 13cqw, 92px) * var(--scale)) minmax(0, 1fr) auto auto; align-items: center; column-gap: clamp(7px, 1.7cqw, 18px); padding: 0 2px 0 0; border: 0; background: none; text-align: left; border-radius: 10px; }
@@ -151,7 +152,7 @@ button { cursor: pointer; }
 .fac__ev { position: absolute; z-index: 2; left: calc(var(--roadw) + 4px); bottom: 0; right: 0; height: var(--e); display: flex; flex-direction: column; gap: 3px; align-items: flex-start; justify-content: center; padding: 0 4px; border: 0; background: var(--bg); font-family: inherit; font-size: var(--evf, 15px); color: var(--ink-2); white-space: nowrap; }
 .ev { flex: none; display: inline-block; font-weight: 700; line-height: 1.3; padding: .1em .48em; border-radius: 4px; white-space: nowrap; }
 .ev--jam, .ev--closed, .ev--acc { background: #c9241a; color: #fff; } .ev--slow, .ev--tire, .ev--haz { background: #ee8b00; color: #1b1000; }
-.ev--reg, .ev--ramp { background: #f4cf2a; color: #1b1600; } .ev--etc { background: var(--panel-2); color: var(--ink); } .ev--tun { background: #56626a; color: #fff; } .ev--cam { background: #5b3fb0; color: #fff; } .ev--more { background: none; color: var(--ink); padding-inline: 2px; } .evl { display: flex; gap: 5px; max-width: 100%; } .evl .ev { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ev--ok { background: none; color: var(--good); padding-inline: 0; }
+.ev--reg, .ev--ramp { background: #f4cf2a; color: #1b1600; } .ev--etc { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 0 0 2px #d9b400; } .ev--tun { background: #56626a; color: #fff; } .ev--cam { background: #5b3fb0; color: #fff; } .ev--more { background: none; color: var(--ink); padding-inline: 2px; } .evl { display: flex; gap: 5px; max-width: 100%; } .evl .ev { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ev--ok { background: none; color: var(--good); padding-inline: 0; }
 .ahead__empty { margin: auto 0; padding: 0 8px 0 calc(var(--roadw) + 14px); color: var(--ink-2); font-size: calc(var(--fs) * 1.15); line-height: 1.6; }
 .back { position: absolute; z-index: 4; right: 0; bottom: 8px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 26px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: calc(var(--fs) * 1.05); box-shadow: 0 3px 12px rgb(0 0 0 / .35); }
 
@@ -395,7 +396,7 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <p>高速道路の真下や真横の一般道を同じ向きに速く走っていると、高速道路にいると判断することがあります。</p>
       <p>掲示板の「◯◯→◯◯」の所要時間は、JARTICの値です。それ以外の所要時間と到着時刻は、これまでの速さに、交通情報の渋滞・混雑・速度規制を加味した目安です。渋滞の中の速さは仮定（高速道路で時速25km、都市高速で15km）なので、実際とは異なります。</p>
       <p>SA・PAの店や設備はOpenStreetMapに登録されているものだけで、載っていない店や閉店した店が残っていることがあります。表示は目安として使い、運転中は画面を注視・操作しないでください。</p>
-      <p class="fine">版：v19（2026-12-25）</p>
+      <p class="fine">版：v20（2026-12-25）</p>
     </div></details>
   </div>
 </dialog>
@@ -2531,7 +2532,7 @@ const HW = (() => {
     for (const x of evs) {
       if (x.a == null || rankOf(x, adv) > 1) continue; const d = x.a - adv, id = [x.r, x.d, x.i, x.kind].join('|'); if (d < 300) continue;
       const band = x.kind === 'closed' ? (d < 5000 ? 5 : d < 20000 ? 20 : 999) : d < 3000 ? 3 : d < 10000 ? 10 : 0; if (!band) continue;
-      say(id + band, kmSay(d) + '先、' + x.tag.replace(/km\/h/, 'キロ').replace('km', 'キロ') + 'です。' + (x.words[0] ? x.words[0] + '。' : ''));
+      say(id + band, kmSay(d) + '先、' + x.tag.replace(/km\/h/, 'キロ').replace('km', 'キロ') + 'です。' + (x.words.length ? x.words.slice(0, 3).join('、') + '。' : ''));
     }
     for (const c of camsOf(cx.view)) if (c.k !== 'm') { const d = c.d - adv; if (d > 500 && d < 2100) say('cam' + Math.round(c.d / 200), kmSay(d) + '先、オービスがあります。' + (c.sp ? '制限速度は' + c.sp + 'キロです。' : '速度に注意してください。')); }
     for (const r of cx.view.rows) {
@@ -2596,13 +2597,19 @@ const HW = (() => {
     if (r.flags & 2) am.insertAdjacentHTML('beforeend', '<span class="amen amen--ev" title="EV充電あり">' + ICON.ev + '</span>');
     dd.append(el('b'), el('i')); d.append(dd, el('span', 'fac__e')); return [tags, m, am, d];
   }
-  /* 1区間の札。同じ内容は「×2」とまとめ、トンネルは4本以上なら長い2本と残りの合計にする */
-  function gapWords(evs, tuns, cams, adv) {
-    const m = new Map(); for (const s of byRank(evs, adv)) { const k = s.kind + s.tag, q = m.get(k); if (q) q.n++; else m.set(k, { t: s.tag, cls: s.kind, n: 1 }); }
-    const a = [...m.values()].map(w => ({ ...w, t: w.t + (w.n > 1 ? ' ×' + w.n : '') })), tn = t => ({ t: (t.name || 'トンネル') + ' ' + km(t.len), s: 'トンネル ' + km(t.len), cls: 'tun', n: 1 });
-    { const c = new Map(); for (const x of cams) { const s = camName(x) + (x.sp ? ' ' + x.sp + 'km/h' : ''); c.set(s, (c.get(s) || 0) + 1); } for (const [s, n] of c) a.push({ t: s + (n > 1 ? ' ×' + n : ''), cls: 'cam', n }); }
-    if (tuns.length < 4) return a.concat(tuns.map(tn)); const top = tuns.slice().sort((x, y) => y.len - x.len).slice(0, 2), rest = tuns.filter(t => !top.includes(t));
-    return a.concat(tuns.filter(t => top.includes(t)).map(tn), { t: 'ほかトンネル' + rest.length + '本 計' + km(rest.reduce((s, t) => s + t.len, 0)), cls: 'tun', n: rest.length });
+  /* 1件の情報を札にする。「工事　追越車線規制」のように、原因とどの車線かまで書く。
+     渋滞は、長さの札と、その原因・車線の札に分ける。s は幅が足りないときの短い形（車線を優先） */
+  const LANE = /車線|路肩|対面|交互|片側/;
+  function evChips(s) {
+    const ws = s.words.filter(w => w !== s.tag), lane = ws.filter(w => LANE.test(w)), mk = (a, cls, n) => { const l = a.filter(w => LANE.test(w)); return { t: a.join(' '), s: (l.length ? [a[0], ...l.filter(w => w !== a[0])] : a.slice(0, 1)).join(' '), cls, n }; };
+    if (!s.isJam && !s.slow) return [mk([s.tag, ...ws], s.kind, 1)];
+    const out = [{ t: s.tag, cls: s.kind, n: 1 }]; if (ws.length) { const w = ws.join(); out.push(mk([...ws.filter(x => !lane.includes(x)), ...lane], /事故|火災|逆走/.test(w) ? 'acc' : HAZ.test(w) ? 'haz' : 'reg', 0)); } return out;
+  }
+  /* 1区間の札。まったく同じ内容だけ「×2」とまとめる。トンネルは左の道路の絵と掲示板に出し、ここには出さない */
+  function gapWords(evs, cams, adv) {
+    const m = new Map(), put = w => { const k = w.cls + w.t, q = m.get(k); if (q) { q.c++; q.n += w.n; } else m.set(k, { ...w, c: 1 }); };
+    for (const s of byRank(evs, adv)) evChips(s).forEach(put); for (const x of cams) put({ t: camName(x) + (x.sp ? ' ' + x.sp + 'km/h' : ''), cls: 'cam', n: 1 });
+    return [...m.values()].map(w => w.c > 1 ? { ...w, t: w.t + ' ×' + w.c, s: w.s && w.s + ' ×' + w.c } : w);
   }
   const evW = new Map(); let evG = null; if (document.fonts) document.fonts.addEventListener('loadingdone', () => { evW.clear(); evG = null; $('ahead')._n = 0; });
   function packChips(words, f, room) {
@@ -2618,11 +2625,11 @@ const HW = (() => {
     let anc = st.scrolled && st.anc && st.anc.li.isConnected ? st.anc : null; if (st.scrolled && !anc) { const b = board.getBoundingClientRect(), m = (b.top + b.bottom) / 2; for (const li of list.children) if (li._row) { const r = li.getBoundingClientRect(); if (r.top <= m && r.bottom >= b.top) { anc = { li, y: r.top }; break; } } }
     const from = cx.mode === 'look' ? -80 : 0, all = cx.view.rows.map(r => ({ r, d: r.dist - adv, types: r.types.filter(t => S.types[TI[t].key]) })).filter(x => x.d > from && (x.types.length || x.r.goal)).slice(0, 140);
     for (const x of all) if (!x.types.length) x.types = x.r.types;
-    const shown = evs.filter(e => e.a != null && e.kind !== 'etc'), tuns = cx.view.tunnels.filter(t => t.len >= 300 && t.end > adv), cams = camsOf(cx.view).filter(c => c.d > adv), keep = new Set();
+    const shown = evs.filter(e => e.a != null && (e.kind !== 'etc' || (!e.odd && e.causes.length + e.regs.length > 0))), tuns = cx.view.tunnels.filter(t => t.len >= 300 && t.end > adv), cams = camsOf(cx.view).filter(c => c.d > adv), keep = new Set();
     /* 施設と施設の間に出す札。札には専用の高さを取り、上下の行と重ねない */
     all.forEach((x, i) => {
       const d0 = i ? all[i - 1].d : 0, lo = i ? d0 - 300 : -Infinity, hi = i === all.length - 1 ? Infinity : x.d - 300;      // ICから始まる渋滞は、そのICの先に出す
-      x.evs = shown.filter(s => s.a - adv > lo && s.a - adv <= hi); x.tuns = tuns.filter(t => t.start - adv > (i ? d0 : 0) && t.start - adv <= x.d); x.cams = cams.filter(c => c.d - adv > d0 && c.d - adv <= x.d); x.words = gapWords(x.evs, x.tuns, x.cams, adv);
+      x.evs = shown.filter(s => s.a - adv > lo && s.a - adv <= hi); x.cams = cams.filter(c => c.d - adv > d0 && c.d - adv <= x.d); x.words = gapWords(x.evs, x.cams, adv);
     });
     /* 区間の情報は全部出す。1段に入りきらなければ段を増やし、その分だけ行の間を広げる */
     const W = board.clientWidth, road = clamp(Math.min(innerWidth, innerHeight) * 0.076, 30, 46), room = W - road - 16, evF = k => Math.max(12.5, clamp(W * 0.037, 13.5, 20) * k), evH = (L, k) => L ? Math.round(evF(k) * 1.6 * L + (L - 1) * 3 + 7) : 0;
@@ -2649,9 +2656,9 @@ const HW = (() => {
       for (const s of shown.slice().reverse()) if (s.kind !== 'ramp') put(s.a, Math.max(s.b, s.a + 1), 'sg--' + s.kind);
       swap(li._g, box);
       /* 施設と施設の間に、情報の札を出す */
-      const ls = packChips(x.words, evF(k), room), cut = ls.length > cap ? ls.splice(cap).flat().reduce((s, w) => s + (w.n || 1), 0) : 0; li._gap = { evs: x.evs, tuns: x.tuns, cams: x.cams, from: i ? label(all[i - 1].r) : '', to: label(r) };
+      const ls = packChips(x.words, evF(k), room), cut = ls.length > cap ? ls.splice(cap).flat().reduce((s, w) => s + (w.n ?? 1), 0) : 0; li._gap = { evs: x.evs, cams: x.cams, from: i ? label(all[i - 1].r) : '', to: label(r) };
       li.classList.toggle('is-out', i >= n); li.classList.toggle('has-ev', ls.length > 0); const eh = evH(ls.length, k) + 'px'; if (li._eh !== eh) li.style.setProperty('--e', li._eh = eh);
-      if (cut) { const l = ls[ls.length - 1]; while (l.length > 1 && packChips([...l, { t: 'ほか00件', cls: 'more' }], evF(k), room).length > 1) { l.pop(); } l.push({ t: 'ほか' + (x.evs.length + x.tuns.length + x.cams.length - ls.flat().reduce((s, w) => s + (w.n || 1), 0)) + '件', cls: 'more' }); }
+      if (cut) { const l = ls[ls.length - 1]; while (l.length > 1 && packChips([...l, { t: 'ほか00件', cls: 'more', n: 0 }], evF(k), room).length > 1) { l.pop(); } l.push({ t: 'ほか' + (x.evs.length + x.cams.length - ls.flat().reduce((s, w) => s + (w.n ?? 1), 0)) + '件', cls: 'more', n: 0 }); }
       if (ls.length) { if (!li._e) { li.append(li._e = el('button', 'fac__ev')); li._e.type = 'button'; } swap(li._e, ls.map(l => { const q = el('span', 'evl'); q.append(...l.map(w => el('span', 'ev ev--' + w.cls, w.t))); return q; })); } else if (li._e) { li._e.remove(); li._e = null; }
     });
     for (const [id, li] of rowMap) if (!keep.has(id)) { li.remove(); rowMap.delete(id); }
@@ -2998,13 +3005,13 @@ const HW = (() => {
     });
     if (a.length) s.append(el('p', '', demo ? '架空の情報です。' : fuel ? '価格はNEXCO3社の一覧の値です。' : '混雑の出典：JARTIC。情報のあるSA・PAだけに出ます。店は各社の公式サイト、載っていない所は地図データの登録です。')); showInfo();
   }
-  function evItem(x, cx) { const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--' + x.kind, x.tag), el('p', '', [x.note, x.road + ' ' + x.place].filter(Boolean).join('　'))); const ex = lastExit(cx.view, cx.adv, x); if (ex) { const q = el('p', ''); q.append('手前の出口：', el('b', '', label(ex) + '（' + km(ex.dist - cx.adv) + '）')); q.lastChild.style.font = 'inherit'; q.lastChild.style.fontWeight = 700; r.append(q); } if (x.vague) r.append(el('p', '', '「' + x.vague + '」の情報です。向きは確認できていません。')); li.append(el('b', '', farText(x, cx.adv)), r); return li; }
+  function evItem(x, cx) { const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--' + x.kind, x.tag), el('p', '', [x.note, x.road + ' ' + x.place].filter(Boolean).join('　'))); const ex = lastExit(cx.view, cx.adv, x); if (ex) { const q = el('p', ''); q.append('手前の出口：', el('b', '', label(ex) + '（' + km(ex.dist - cx.adv) + '）')); q.lastChild.style.font = 'inherit'; q.lastChild.style.fontWeight = 700; r.append(q); } if ([x.tag, ...x.words].includes('車線規制')) r.append(el('p', '', 'どの車線かは、元の情報に書かれていません。')); if (x.vague) r.append(el('p', '', '「' + x.vague + '」の情報です。向きは確認できていません。')); li.append(el('b', '', farText(x, cx.adv)), r); return li; }
   /* 施設と施設の間の情報を、手前から順に全部 */
   const camItem = (c, cx) => { const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--cam', camName(c)), el('p', '', [c.k === 'm' ? '過去に取締りのあった場所。いまいるとは限りません' : c.sys, c.sp ? '制限速度 ' + c.sp + 'km/h' : c.k ? '' : '制限速度の登録なし'].filter(Boolean).join('　') + (c.amb ? '　上り・下りどちら向きかは不明' : ''))); li.append(el('b', '', km(Math.max(0, c.d - cx.adv)) + '先'), r); return li; };
   function openGap(g) {
     const now = Date.now(), cx = engine && ctx(now); if (!g || !cx) return; const sec = sheet(g.from ? g.from + ' 〜 ' + g.to : g.to + 'まで'), s = sec(''), u = el('ul', 'evlist');
-    for (const x of [...g.evs.map(e => ({ a: e.a, e })), ...g.tuns.map(t => ({ a: t.start, t })), ...g.cams.map(c => ({ a: c.d, c }))].sort((p, q) => p.a - q.a)) {
-      if (x.e) { u.append(evItem(x.e, cx)); continue; } if (x.c) { u.append(camItem(x.c, cx)); continue; } const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--tun', 'トンネル'), el('p', '', (x.t.name || '名前の登録なし') + '　長さ ' + km(x.t.len))); li.append(el('b', '', x.t.start > cx.adv ? km(x.t.start - cx.adv) + '先' : '通過中'), r); u.append(li);
+    for (const x of [...g.evs.map(e => ({ a: e.a, e })), ...g.cams.map(c => ({ a: c.d, c }))].sort((p, q) => p.a - q.a)) {
+      if (x.e) { u.append(evItem(x.e, cx)); continue; } if (x.c) { u.append(camItem(x.c, cx)); continue; }
     }
     s.append(u); if (g.evs.length) s.append(el('p', '', demo ? '架空の情報です。' : (tf.time ? hhmm(tf.time) + '時点　' : '') + '出典：JARTIC（日本道路交通情報センター）。実際と異なることがあります。')); showInfo();
   }
