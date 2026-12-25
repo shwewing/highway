@@ -16,6 +16,8 @@ var SOURCES = { east: '東日本', central: '中日本', west: '西日本' };
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.what === 'shops') return ContentService.createTextOutput(shopsJson_()).setMimeType(ContentService.MimeType.JSON);
+  if (e && e.parameter && e.parameter.what === 'link') return json_(link_(e.parameter.u));
+  if (e && e.parameter && e.parameter.what === 'geo') return json_(geo_(e.parameter.q));
   var out = { stations: [], errors: [] };
   Object.keys(SOURCES).forEach(function (k) {
     try { out.stations = out.stations.concat(load_(k)); }
@@ -23,6 +25,31 @@ function doGet(e) {
   });
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* Googleマップの短い共有リンクを、元の長いURLに戻す。Googleマップ以外のURLは開かない */
+function link_(u) {
+  var short = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\/[\w\-\/]+/, long = /^https:\/\/(www\.|maps\.)?google\.(com|co\.jp)\/maps/;
+  u = String(u || '').replace(/^http:/, 'https:');
+  try {
+    for (var i = 0; i < 5; i++) {
+      if (long.test(u)) return { url: u };
+      var c = /^https:\/\/consent\.google\.[a-z.]+\/.*[?&]continue=([^&]+)/.exec(u); if (c) { u = decodeURIComponent(c[1]); continue; }
+      if (!short.test(u)) return { error: 'Googleマップのリンクではありません' };
+      var h = UrlFetchApp.fetch(u, { followRedirects: false, muteHttpExceptions: true }).getHeaders(), to = h.Location || h.location; if (Array.isArray(to)) to = to[0];
+      if (!to) return { error: 'リンクの行き先が分かりませんでした' }; u = String(to);
+    }
+  } catch (err) { return { error: 'リンクを開けませんでした（' + err.message + '）' }; }
+  return { error: 'リンクの行き先が分かりませんでした' };
+}
+/* 住所や施設の名前を、緯度・経度に直す */
+function geo_(q) {
+  try { var r = Maps.newGeocoder().setLanguage('ja').setRegion('jp').geocode(String(q || '').slice(0, 200)), x = r && r.results && r.results[0]; if (!x) return { error: '「' + q + '」が見つかりません' }; return { lat: x.geometry.location.lat, lon: x.geometry.location.lng, name: x.formatted_address }; }
+  catch (err) { return { error: '場所を調べられませんでした（' + err.message + '）' }; }
+}
+/* 確認用：自分の共有リンクに書き換えて実行すると、ログに元のURLが出る */
+function testLink() { Logger.log(JSON.stringify(link_('https://maps.app.goo.gl/ここに自分のリンク'))); }
 
 function load_(key) {
   var cache = CacheService.getScriptCache(), hit = cache.get('v4_' + key);

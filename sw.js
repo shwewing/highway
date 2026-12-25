@@ -1,5 +1,5 @@
 // 高速道路ナビゲーション サービスワーカー：一度開けば通信なしでも起動できるようにする
-const CACHE = 'hw-sakiyomi-v16';        // 更新を確実に反映したいときはこの名前を変える
+const CACHE = 'hw-sakiyomi-v18';        // 更新を確実に反映したいときはこの名前を変える
 const FONT_CACHE = 'hw-sakiyomi-fonts';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {       // 電波が弱いときは3秒で見切ってキャッシュから起動
-      e.respondWith(withTimeout(fetch(req), 3000).then(res => {
+      e.respondWith(withTimeout(fetch(url.search ? './' : req), 3000).then(res => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
         return res;
       }).catch(() => caches.match('./index.html')));
