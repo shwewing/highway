@@ -396,7 +396,7 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <p>高速道路の真下や真横の一般道を同じ向きに速く走っていると、高速道路にいると判断することがあります。</p>
       <p>掲示板の「◯◯→◯◯」の所要時間は、JARTICの値です。それ以外の所要時間と到着時刻は、これまでの速さに、交通情報の渋滞・混雑・速度規制を加味した目安です。渋滞の中の速さは仮定（高速道路で時速25km、都市高速で15km）なので、実際とは異なります。</p>
       <p>SA・PAの店や設備はOpenStreetMapに登録されているものだけで、載っていない店や閉店した店が残っていることがあります。表示は目安として使い、運転中は画面を注視・操作しないでください。</p>
-      <p class="fine">版：v20（2026-12-25）</p>
+      <p class="fine">版：v21（2026-12-26）</p>
     </div></details>
   </div>
 </dialog>
@@ -871,6 +871,15 @@ const HW = (() => {
     const G = { lat, lon, cum, segEdge, gKeys, gStart, gSeg };
     const near = makeNear(G);
     const R_ATTACH = 350;
+    /* 1つだけ描かれたSA・PAに、どちらの車線から入る道があるか。施設のそばを通るランプを本線の分かれ目までさかのぼり、
+       その場所の本線の向きを返す。何も見つからなければ空 */
+    const mainN = new Set(); for (const w of ways) if (!w.link) for (const id of w.nodes) mainN.add(id);
+    const endAt = new Map(); links.forEach(w => { const k = w.nodes[w.nodes.length - 1], a = endAt.get(k); if (a) a.push(w); else endAt.set(k, [w]); });
+    const entryDirs = a => {
+      const out = [], q = links.filter(w => { for (let i = 0; i < w.nodes.length; i++) if (Math.abs(w.lat[i] - a.lat) < 0.0045 && Math.abs(w.lon[i] - a.lon) < 0.0055 && distM(w.lat[i], w.lon[i], a.lat, a.lon) < 450) return true; return false; }), seen = new Set(q);
+      while (q.length && seen.size < 200) { const w = q.pop(); if (mainN.has(w.nodes[0])) { let m = null; near(w.lat[0], w.lon[0], 15, z => { if (eLink[segEdge[z]]) return; const s = segInfo(G, z, w.lat[0], w.lon[0]); if (s.d < 15 && (!m || s.d < m.d)) m = s; }); if (m && !eTwo[m.e] && distM(w.lat[0], w.lon[0], a.lat, a.lon) < 3000) out.push(m.bearing); } else for (const p of endAt.get(w.nodes[0]) || []) if (!seen.has(p)) { seen.add(p); q.push(p); } }
+      return out;
+    };
     let nA = 0;
     for (let i = 0; i < areas.length; i++) {
       const a = areas[i];
@@ -890,7 +899,10 @@ const HW = (() => {
         if (!eTwo[s1.e]) {
           let s2 = null;
           for (const s of cands) if (!eTwo[s.e] && angDiff(s.bearing, s1.bearing) > 120 && (!s2 || s.d < s2.d)) s2 = s;
-          if (s2) add(s2);
+          if (s2) {
+            const h = entryDirs(a), h1 = h.some(b => angDiff(b, s1.bearing) < 90), h2 = h.some(b => angDiff(b, s2.bearing) < 90);
+            if (h1 && !h2) { /* s1の側だけ */ } else if (h2 && !h1) { facs.pop(); add(s2); } else add(s2);
+          }
         }
       }
       if ((i & 255) === 0) await tick();
@@ -900,7 +912,7 @@ const HW = (() => {
     const cam = [];
     for (const c of cams) {
       const a = []; near(c.lat, c.lon, 45, q => { if (eLink[segEdge[q]]) return; const s = segInfo(G, q, c.lat, c.lon); if (s.d <= 45) a.push(s); }); if (!a.length) continue; a.sort((x, y) => x.d - y.d);
-      const s = a[0], o = a.find(x => angDiff(x.bearing, s.bearing) > 120 && x.d < s.d + 6), amb = !!o || !!eTwo[s.e]; cam.push({ e: s.e, off: s.off, dir: eTwo[s.e] ? 3 : 1, sp: c.sp, amb }); if (o) cam.push({ e: o.e, off: o.off, dir: eTwo[o.e] ? 3 : 1, sp: c.sp, amb });
+      const s = a[0], o = a.find(x => angDiff(x.bearing, s.bearing) > 120 && x.d < s.d + 4 && !(s.cross > 0) && s.d > 2), amb = !!o || !!eTwo[s.e]; cam.push({ e: s.e, off: s.off, dir: eTwo[s.e] ? 3 : 1, sp: c.sp, amb }); if (o) cam.push({ e: o.e, off: o.off, dir: eTwo[o.e] ? 3 : 1, sp: c.sp, amb });
     }
     say('仕上げています', 0.9); await tick(true);
     facs.sort((x, y) => x.e - y.e || x.off - y.off);
@@ -1088,9 +1100,12 @@ const HW = (() => {
         }
         if (!hit) { hit = { id: 'f' + f, name, types: [], dist: it.d, flags: 0, route: it.rn, ud: 0, items: [], forks: [] }; rows.push(hit); }
         if (!hit.types.includes(type)) hit.types.push(type);
-        hit.flags |= flags; hit.last = it.d; hit.ud = hit.ud || D.fUD[f];
+        hit.flags |= flags; hit.last = it.d; hit.ud = hit.ud || D.fUD[f]; hit.udx = hit.ud;
         const sa = D.fSa[f] >= 0 && D.sa[D.fSa[f]]; if (sa) for (const x of sa) if (!MALL.test(x.name) && !hit.items.some(y => y.k === x.k && y.name === x.name)) hit.items.push(x);
       }
+      /* 同じ道で、名前に付いた上り・下りが多数派と逆のSA・PAは、反対車線のものが紛れたとみなして外す */
+      { const c = new Map(); for (const r of rows) if (r.udx && r.route) { const k = c.get(r.route) || [0, 0, 0]; k[r.udx]++; c.set(r.route, k); }
+        for (const [rt, k] of c) { const m = k[1] > k[2] ? 1 : 2, w = 3 - m; if (k[m] >= 3 && k[m] >= k[w] * 4) { udOf.set(rt, m); if (k[w]) for (let i = rows.length; i--;) if (rows[i].route === rt && rows[i].udx === w && rows[i].types.every(t => t === T.SA || t === T.PA)) rows.splice(i, 1); } } }
       for (const r of rows) if (!r.ud) r.ud = udOf.get(r.route) || 0;
       for (const k of forks) {
         let hit = null, bd = Infinity;
@@ -1118,7 +1133,8 @@ const HW = (() => {
       const next = new Set(); for (const pth of path) { if (pth.acc > 4000) break; next.add(pth.key); }
       if (goal != null) { const g = rows.filter(r => Math.abs(r.dist - goal) < 400 || (r.last >= goal - 5 && r.dist <= goal)).pop(); if (g) g.goal = true; }
       const ud = rows.length ? (rows.find(r => r.ud && r.dist < 60000 && r.route === name) || { ud: 0 }).ud : 0;
-      return { rows, tunnels, cams, spans, path, len: i => D.eLen[Math.abs(path[i].key) - 1], ref, name, ud, goal, next, nodes, names, reach: Math.max(0, goal != null ? goal : acc) };
+      const V = { rows, tunnels, cams, spans, path, len: i => D.eLen[Math.abs(path[i].key) - 1], ref, name, ud, goal, next, nodes, names, reach: Math.max(0, goal != null ? goal : acc) };
+      for (const r of rows) Object.defineProperty(r, 'view', { value: V }); return V;                       // どの道筋の施設かを、後から確かめられるように
     }
 
     /* ---------- 道なりの線の上の位置 ---------- */
@@ -1326,7 +1342,7 @@ const HW = (() => {
         const a = [], g = key(road), same = e => { const x = key(nameOf(e)); return !!x && !!g && (g.includes(x) || x.includes(g) || x.slice(0, 2) === g.slice(0, 2)); };
         near(la, lo, 80, q => { if (D.eLink[D.segEdge[q]]) return; const s = segInfo(D, q, la, lo); if (s.d <= 80) a.push(s); }); if (!a.length) continue;
         const ok = a.filter(s => same(s.e)), c = ok.length ? ok : a.filter(s => s.d < 30); if (!c.length) continue; c.sort((x, y) => x.d - y.d); n++;
-        const s = c[0], o = c.find(x => angDiff(x.bearing, s.bearing) > 120 && x.d < s.d + 6), amb = !!o || !!D.eTwo[s.e]; for (const x of o ? [s, o] : [s]) putCam({ e: x.e, off: x.off, dir: D.eTwo[x.e] ? 3 : 1, sp: 0, amb, k: k || 'f', sys: sys || '' });
+        const s = c[0], o = c.find(x => angDiff(x.bearing, s.bearing) > 120 && x.d < s.d + 4 && !(s.cross > 0) && s.d > 2), amb = !!o || !!D.eTwo[s.e]; for (const x of o ? [s, o] : [s]) putCam({ e: x.e, off: x.off, dir: D.eTwo[x.e] ? 3 : 1, sp: 0, amb, k: k || 'f', sys: sys || '' });
       }
       return n;
     }
@@ -1870,9 +1886,9 @@ const HW = (() => {
     let a = demo ? demoPrices[r.name] : prices[pkey(r.name)]; if (!a) return null;
     const slug = HW.gsSlug(r.route), s1 = a.filter(x => x.slug && x.slug === slug), s2 = a.filter(x => !x.slug || !slug);
     a = s1.length ? s1 : s2; if (!a.length) return null;
-    const d = r.ud && a.filter(x => x.ud === r.ud); if (d && d.length) return d[0];
+    const ud = demo ? r.ud : udOf(r), d = ud && a.filter(x => x.ud === ud); if (d && d.length) return d[0];
     const u = a.filter(x => !x.ud); if (u.length) return u[0];
-    return a.length === 1 && !r.ud ? { ...a[0], guess: true } : null;
+    return null;                                                               // 向きが分からないときに、反対側かもしれない価格は出さない
   }
   /* 150km先までの給油所で、いちばん安いところ。比べる相手がいないときは null */
   function cheapest(rows, adv) {
@@ -1892,7 +1908,7 @@ const HW = (() => {
     let a = shops.map.get(pkey(nk(r.name))); if (!a || demo) return null; const roads = new Set(a.map(x => x.r));
     if (roads.size > 1) { const g = HW.gsSlug(r.route), q = a.filter(x => shortRoad(x.r) === shortRoad(r.route || '') || (g && HW.gsSlug(x.r) === g)); if (q.length) a = q; else return null; }
     const u = udOf(r), q = a.filter(x => !x.d || x.d === u); if (u) return q[0] || null; if (a.length === 1 && !a[0].d) return a[0];
-    return a.length > 1 ? { ...a[0], s: a.map(x => x.s).reduce(inter), both: true } : { ...a[0], both: true };              // 向きが分からないときは、上下どちらにもある店だけ
+    return a.length > 1 ? { ...a[0], s: a.map(x => x.s).reduce(inter), both: true } : null;              // 向きが分からないときは、上下どちらにもある店だけ
   }
   /* 店の一覧。公式の情報があればそれを使い、なければ地図データの登録 */
   function itemsOf(r) {
@@ -2148,7 +2164,7 @@ const HW = (() => {
     tf.busy = true; tf.asked = now; tf.next = now + 5 * 6e4; const prefs = tf.need;
     try {
       const j = await askTraffic(prefs);
-      if (!demo) { tf.items = groupTraffic(j.items); tf.time = tfTime(j.time); tf.prefs = prefs; tf.part = j.errors || []; tf.err = ''; tf.times = (j.times || []).map(timeRow).filter(Boolean); tf.sapa = (j.sapa || []).filter(x => x.f != null).map(x => ({ k: icKey(x.n), d: x.d, f: x.f })); tf.ver++; }
+      if (!demo) { learnDirs([...(j.times || []), ...(j.items || [])]); tf.items = groupTraffic(j.items); tf.time = tfTime(j.time); tf.prefs = prefs; tf.part = j.errors || []; tf.err = ''; tf.times = (j.times || []).map(timeRow).filter(Boolean); tf.sapa = (j.sapa || []).filter(x => x.f != null).map(x => ({ k: icKey(x.n), d: x.d, f: x.f, r: x.r || '', rk: roadKey(x.r) })); tf.ver++; }
     } catch (e) { tf.err = e.name === 'AbortError' ? '時間切れ' : e.message || String(e); tf.next = Date.now() + 2 * 6e4; tf.asked = Date.now() + 6e4; }
     finally { tf.busy = false; render(); }
   }
@@ -2170,7 +2186,7 @@ const HW = (() => {
     }
     return [...m.values()].map(g => {
       const tk = g.r.split(/\s+/), exit = tk.find(t => /出口/.test(t)); g.road = tk[0];
-      const ab = g.r.split(/→|~|〜/); g.both = /上下|両/.test(g.d);
+      const ab = g.r.split(/→|~|〜/); g.both = /上下|両|内外|東西|南北/.test(g.d);
       g.ramp = !!exit || /方面/.test(g.r) || (ab.length > 1 && ab[0].trim() !== ab[1].trim()); g.rampAt = g.ramp ? exit || tk[1] || '' : '';
       const lim = g.regs.find(r => /キロ規制|タイヤ|チェーン/.test(r)), kph = /(\d+)キロ規制/.exec(lim || ''); g.kph = kph ? Number(kph[1]) : 0;
       const full = g.closed && !g.regs.some(r => /(大型|車種|歩行|二輪).*通行止/.test(r));
@@ -2187,35 +2203,83 @@ const HW = (() => {
       return g;
     });
   }
-  const DIR_UD = { '上り': 1, '下り': 2, '外回': 1, '内回': 2, '外回り': 1, '内回り': 2 };
+  /* ---------- 進む向きの判定 ----------
+     向きの言葉は4組ある（上り・下り／外回・内回／西行・東行／南行・北行）。道ごと・組ごとに、
+     ①区間名の並び（A→B）と向きの言葉 ②線で届く情報の描かれた向き ③SA・PAの名前 を根拠に、いまの進行方向がどちらかを決める */
+  const AXES = [[/^上り?/, /^下り?/], [/^外/, /^内/], [/^西/, /^東/], [/^南/, /^北/]];
+  const dirCode = s => { s = nk(s); if (!s || /上下|両|内外|東西|南北/.test(s)) return null; for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) if (AXES[i][k].test(s)) return { ax: i, c: k + 1 }; return null; };
+  const roadKey = s => nk(s).split(/\s/)[0].replace(/首都圏中央連絡/, '圏央').replace(/名古屋第二環状/, '名二環').replace(/^(首都高速?|阪神高速?|名古屋高速?|福岡高速?|北九州高速?|広島高速?)(道路)?/, '').replace(/自動車専用道路?|高速自動車道|自動車道|高速道路?|道路|道$/g, '').replace(/^高速/, '').replace(/線$/, '');
+  const DKEY = 'hw-sakiyomi.dir.v1'; let dirRows = new Map(); try { for (const x of JSON.parse(localStorage.getItem(DKEY) || '[]')) dirRows.set(x.slice(0, 3).join('|'), x); } catch (e) { /* なし */ }
+  /* 「どの道の、どこからどこへが上り（下り…）か」を覚えておく。通信のないときの価格や店の判定にも使う */
+  function learnDirs(rows) {
+    let n = 0; for (const x of rows) { const p = nk(x.i).split('→'), d = dirCode(x.d); if (p.length !== 2 || !d || /入口|出口/.test(x.i)) continue; const v = [roadKey(x.r), icKey(p[0].split('・')[0]), icKey(p[1].split('・')[0]), d.ax, d.c]; if (!v[0] || !v[1] || !v[2] || v[1] === v[2]) continue; const k = v.slice(0, 3).join('|'); if (!dirRows.has(k)) n++; dirRows.delete(k); dirRows.set(k, v); }
+    while (dirRows.size > 900) dirRows.delete(dirRows.keys().next().value); if (n) { try { localStorage.setItem(DKEY, JSON.stringify([...dirRows.values()])); } catch (e) { /* 保存できなくても使える */ } }
+  }
+  let placeIdx = { e: null, m: null }; const placesByKey = () => { if (placeIdx.e !== engine) { const m = new Map(); for (const p of engine.places()) { const k = icKey(p.name); if (!m.has(k)) m.set(k, []); m.get(k).push(p); } placeIdx = { e: engine, m }; } return placeIdx.m; };
+  const dirMemo = new WeakMap(); let roadSeen = { ver: -1, s: new Set() };
+  const roadsKnown = () => { if (roadSeen.ver !== tf.ver + '|' + dirRows.size) roadSeen = { ver: tf.ver + '|' + dirRows.size, s: new Set([...[...dirRows.values()].map(x => x[0]), ...tf.items.map(g => roadKey(g.road)), ...tf.sapa.map(x => x.rk)].filter(Boolean)) }; return roadSeen.s; };
+  const spanAt = (v, d) => v.spans.find(s => d <= s.to) || v.spans[v.spans.length - 1];
+  /* 別の道の情報と言い切れるか。言い切れないときは false */
+  const otherRoad = (v, d, road) => { const sp = spanAt(v, d), a = sp && roadKey(sp.name), b = roadKey(road); return !!a && !!b && a !== b && roadsKnown().has(a) && !v.spans.some(s => s.to > d - 500 && s.from < d + 500 && roadKey(s.name) === b); };
+  function hitsFor(g) { if (g.eng !== engine) { g.eng = engine; g.hits = g.geo.map(x => ({ n: x.length, h: engine.hitsOf(x, g.both) })); } return g.hits; }
+  function dirsOf(v) {
+    const mk = dirMemo.get(v), ver = tf.ver + '|' + dirRows.size; if (mk && mk.ver === ver) return mk.m;
+    const m = new Map(), vote = (sp, ax, c, w) => { const k = sp.name || sp.ref; let a = m.get(k); if (!a) m.set(k, a = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]); a[ax][c] += w; };
+    const pos = new Map(); for (const q of v.rows) if (q.name) { const k = icKey(q.name); if (!pos.has(k)) pos.set(k, []); pos.get(k).push(q.dist); }
+    for (const [rk, a, b, ax, c] of dirRows.values()) {
+      const A = pos.get(a), B = pos.get(b); if (!A && !B) continue; if (!A || !B) {
+        /* 区間の片方が通り過ぎた後や、見えている範囲の外にあるとき。その場所が後ろか前かで並びを決める */
+        const kn = (A || B)[0], q0 = engine.at(v, 0), q1 = engine.at(v, Math.min(kn, v.reach)), mis = (placesByKey().get(A ? b : a) || []).map(p => ({ p, d: HW.distM(p.lat, p.lon, q0.lat, q0.lon) })).sort((x, y) => x.d - y.d)[0]; if (!mis || mis.d > 4e5 || kn < 800) continue;
+        const kx = Math.cos(q0.lat * Math.PI / 180), ux = (q1.lon - q0.lon) * kx, uy = q1.lat - q0.lat, wx = (mis.p.lon - q0.lon) * kx, wy = mis.p.lat - q0.lat, U = Math.hypot(ux, uy), W = Math.hypot(wx, wy), cos = U && W ? (ux * wx + uy * wy) / U / W : 0;
+        const behind = mis.d < 2500 || cos < -0.2, beyond = !behind && cos > 0.5 && mis.d > U * 111000 * 1.1; if (!behind && !beyond) continue; const fwd = behind ? !!B : !!A;
+        for (const sp of v.spans) if (sp.from < kn && roadKey(sp.name) === rk) vote(sp, ax, fwd ? c : 3 - c, 2); continue;
+      }
+      if (A.length * B.length > 4) continue; const x = A[0], y = B[0], lo = Math.min(x, y), hi = Math.max(x, y); if (hi - lo < 500) continue;
+      for (const sp of v.spans) { const len = Math.min(hi, sp.to) - Math.max(lo, sp.from), k = roadKey(sp.name); if (len < 500 || (k !== rk && (len < (hi - lo) * 0.6 || roadsKnown().has(k)))) continue; vote(sp, ax, x < y ? c : 3 - c, k === rk ? 3 : 1); }
+    }
+    const at = new Map(v.path.map(p => [p.key, p.acc]));
+    for (const g of tf.items) { const d = !g.both && !g.ramp && dirCode(g.d); if (!d) continue; for (const x of hitsFor(g)) { if (x.n < 4) continue; const on = x.h.filter(h => at.has(h.key)), ids = new Set(on.map(h => h.i)); if (ids.size < Math.max(3, x.n * 0.6)) continue; const p = at.get(on[0].key) + on[0].off; if (!otherRoad(v, p, g.road)) vote(spanAt(v, p), d.ax, d.c, 1); break; } }
+    for (const q of v.rows) if (q.udx) { const sp = v.spans.find(s => s.name === q.route) || null; if (sp) vote(sp, roadIsLoop(q.route) ? 1 : 0, q.udx, 1); }
+    dirMemo.set(v, { ver, m }); return m;
+  }
+  const roadIsLoop = n => /環状|圏央|首都圏中央|外環|名二環/.test(n || '');
+  const lead = a => { const s = a[1] + a[2]; return s && Math.max(a[1], a[2]) >= s * 0.7 ? (a[1] > a[2] ? 1 : 2) : 0; };
+  /* その場所で、向きの言葉がいまの進行方向と合うか。true 合う・false 反対車線・null 分からない */
+  function sameWay(v, d, word) {
+    const w = dirCode(word); if (!w) return /上下|両|内外|東西|南北/.test(nk(word)) ? true : null; const sp = spanAt(v, d); if (!sp) return null; const a = dirsOf(v).get(sp.name || sp.ref), c = a && lead(a[w.ax]); if (c) return c === w.c;
+    if (w.ax >= 2) {                                                             // 方角の言葉は、実際に進む方角と比べる
+      const p = engine.at(v, Math.max(sp.from, d - 4000)), q = engine.at(v, Math.min(sp.to, v.reach, d + 4000)), dx = (q.lon - p.lon) * Math.cos(p.lat * Math.PI / 180), dy = q.lat - p.lat, L = Math.hypot(dx, dy), t = w.ax === 2 ? dx : dy; if (L > 0.005 && Math.abs(t) > L * 0.45) return (t > 0 ? 2 : 1) === w.c;
+    }
+    return null;
+  }
+  /* 1=上り・外回り 2=下り・内回り 0=不明。店や価格の照合と、画面の「上り」「下り」に使う */
+  function udAt(v, d) { const sp = spanAt(v, d), a = sp && dirsOf(v).get(sp.name || sp.ref); if (!a) return 0; const o = roadIsLoop(sp.name) ? [1, 0] : [0, 1]; return lead(a[o[0]]) || lead(a[o[1]]); }
   const icKey = s => nk(s).replace(/(付近|間)+$/, '').replace(/(スマートIC|IC|JCT|SA|PA|TB|料金所|本線|ランプ|出入口|入口|出口)+$/, '').replace(/[ヶヵ]/g, 'ケ').trim();
   /* その道のどこに当たるかを出す。別の道・反対車線・通り過ぎたものは除く */
   const placedMemo = new WeakMap();
   function placeTraffic(v) {
     const mk = placedMemo.get(v); if (mk && mk.ver === tf.ver) return mk.list;
     const at = new Map(v.path.map(p => [p.key, p.acc])), out = [];
-    const udNear = d => { let b = 0, bd = Infinity; for (const r of v.rows) if (r.ud && Math.abs(r.dist - d) < bd) { bd = Math.abs(r.dist - d); b = r.ud; } return bd < 40000 ? b : 0; };
     for (const g of tf.items) {
-      if (g.eng !== engine) { g.eng = engine; g.hits = g.geo.map(x => ({ n: x.length, h: engine.hitsOf(x, g.both) })); }
-      let a = Infinity, b = -Infinity, vague = '', onLink = false;
+      hitsFor(g); let a = Infinity, b = -Infinity, vague = '', onLink = false;
       for (const x of g.hits) {
         const ds = [], ids = new Set(); for (const h of x.h) if (at.has(h.key)) { if (h.link) onLink = true; ds.push(at.get(h.key) + h.off); ids.add(h.i); }
         if (!ds.length || (x.n > 1 && ids.size < Math.min(3, x.n * 0.4))) continue;
-        if (x.n === 1) { const u = DIR_UD[g.d], now = udNear(ds[0]); if (u && now && u !== now) continue; if ((!u || !now) && !g.both) vague = g.d; } else vague = '';
+        /* 事故や故障車は「点」で届き、向きは言葉でしか分からない。線の場合も、別の道や反対車線と分かれば外す */
+        const w = g.both ? true : sameWay(v, ds[0], g.d); if (w === false || otherRoad(v, ds[0], g.road)) continue; if (x.n === 1 && w == null) { if (a === Infinity) vague = g.d || '向き不明'; } else vague = '';
         a = Math.min(a, ...ds); b = Math.max(b, ...ds);
       }
       if (g.ramp && a === Infinity && g.rampAt) {                                  // 出口や連絡路は本線から外れているので、IC・JCTの名前で探す
-        const n = icKey(g.rampAt), s = n && v.rows.find(r => r.name && icKey(r.name) === n), u = DIR_UD[g.d];
-        if (s && !(u && s.ud && u !== s.ud)) { a = b = s.dist; if (!u || !s.ud) vague = g.d || '向き不明'; }
+        const n = icKey(g.rampAt), s = n && v.rows.find(r => r.name && icKey(r.name) === n), w = s ? (g.both ? true : sameWay(v, s.dist, g.d)) : false;
+        if (s && w !== false && !otherRoad(v, s.dist, g.road)) { a = b = s.dist; if (w == null) vague = g.d || '向き不明'; }
       }
       /* 連絡路の通行止めは、そこを通る経路のときだけ「通行止め」とする */
       const side = g.ramp && g.kind === 'closed' && !onLink;
       if (!g.geo.length && !g.ramp) {                                                       // 位置がないものは、区間のIC名から探す
-        const nm = g.i.split(/→|~|〜/).map(icKey), f = n => n && v.rows.find(r => r.name && icKey(r.name) === n), s = f(nm[0]), e = nm.length > 1 ? f(nm[1]) : null, u = DIR_UD[g.d];
+        const nm = g.i.split(/→|~|〜/).map(icKey), f = n => n && v.rows.find(r => r.name && icKey(r.name) === n), s = f(nm[0]), e = nm.length > 1 ? f(nm[1]) : null, ref = e || s; if (ref && (otherRoad(v, ref.dist, g.road) || (!g.both && sameWay(v, ref.dist, g.d) === false))) continue;
         if (g.both && nm.length > 1 && (s || e)) { a = Math.min(s ? s.dist : e.dist, e ? e.dist : s.dist); b = Math.max(s ? s.dist : 0, e ? e.dist : 0); }
         else if (nm.length > 1 ? e && (!s || s.dist < e.dist) : s) {
-          const ok = u && e && e.ud ? e.ud === u : true;
-          if (ok) { a = s ? s.dist : 0; b = e ? e.dist : a; if (nm.length === 1) vague = g.d; }
+          a = s ? s.dist : 0; b = e ? e.dist : a; if (!g.both && !(s && e) && sameWay(v, ref.dist, g.d) == null) vague = g.d || '向き不明';
         } else if (g.closed && !(s && e) && v.names.slice(0, 3).some(n => n.startsWith(g.road.replace(/道$/, '')))) { out.push({ ...g, a: null, b: null, vague: g.d }); continue; }
       }
       if (b > 0 && a < Infinity) { const L = parseFloat(g.jam) * 1000; if ((g.isJam || g.slow) && L > b - a && L < 60000) b = a + L; out.push({ ...g, a, b, vague, ...(side ? { kind: 'ramp', tag: '連絡路 通行止め' } : {}) }); }
@@ -2234,16 +2298,13 @@ const HW = (() => {
   const byRank = (list, adv) => list.map(x => ({ x, k: rankOf(x, adv) })).sort((p, q) => p.k - q.k || (p.x.a || 0) - (q.x.a || 0)).map(p => p.x);
   /* SA・PAの混雑：0=空 1=混雑 2=満車 3=閉鎖 */
   const CROWD = ['空き', '混雑', '満車', '閉鎖'];
-  /* 名前に上り・下りが付いていないSA・PAは、同じ道の近くの施設から向きを決める */
-  function udOf(r) {
-    if (r.ud) return r.ud; const v = look ? look.view : trk && trk.view; let b = 0, bd = 40000; if (!v) return 0;
-    for (const x of v.rows) if (x.ud && x.route === r.route && Math.abs(x.dist - r.dist) < bd) { bd = Math.abs(x.dist - r.dist); b = x.ud; } return b;
-  }
+  const udOf = r => r.udx || udAt(r.view, r.dist) || 0;
+  /* 混雑は、道の名前と向きの両方を確かめる。向きが決められないときは、上下で同じときだけ出す */
   function crowdOf(r) {
     if (!isSA(r)) return null; if (demo) return { あおば: 1, こもれび: 0, ほたる: 2 }[r.name] ?? null;
-    if (!tf.sapa.length || !tfFresh(Date.now())) return null; const u = udOf(r);
-    const a = tf.sapa.filter(x => x.k === icKey(r.name) && (!u || !DIR_UD[x.d] || DIR_UD[x.d] === u)); if (!a.length) return null;
-    return !u && a.some(x => x.f !== a[0].f) ? null : a[0].f;                                    // 向きが分からず、上下で違うときは出さない
+    if (!tf.sapa.length || !tfFresh(Date.now())) return null; const v = r.view, a = tf.sapa.filter(x => x.k === icKey(r.name) && !otherRoad(v, r.dist, x.r)); if (!a.length) return null;
+    const w = x => { const d = dirCode(x.d); return d && r.udx && d.ax < 2 ? d.c === r.udx : sameWay(v, r.dist, x.d); }, hit = a.find(x => w(x) === true); if (hit) return hit.f; const un = a.filter(x => w(x) == null);
+    return un.length > 1 && un.length === a.length && un.every(x => x.f === un[0].f) ? un[0].f : null;
   }
   /* JARTICの区間ごとの所要時間（公式）。「不定」は使わない */
   function timeRow(x) {
@@ -2255,7 +2316,7 @@ const HW = (() => {
     if (!tf.times.length || !tfOn() || !tfFresh(Date.now())) return []; const v = cx.view, adv = cx.adv, rows = v.rows.filter(r => r.name && r.dist - adv > -300), out = [], q = engine.at(v, adv), seen = new Set();
     for (const x of tf.times) {
       const ra = rows.find(r => icKey(r.name) === x.ka); let a = ra ? ra.dist : null; if (a == null && engine.places().some(p => icKey(p.name) === x.ka && HW.distM(p.lat, p.lon, q.lat, q.lon) < 2500)) a = adv;
-      if (a == null || a - adv > 100000) continue; const rb = rows.find(r => r.dist > a + 500 && icKey(r.name) === x.kb), id = x.a + x.b; if (!rb || seen.has(id) || (rb.ud && DIR_UD[x.d] && rb.ud !== DIR_UD[x.d])) continue;
+      if (a == null || a - adv > 100000) continue; const rb = rows.find(r => r.dist > a + 500 && icKey(r.name) === x.kb), id = x.a + x.b; if (!rb || seen.has(id) || sameWay(v, rb.dist, x.d) === false) continue;
       seen.add(id); out.push({ ...x, at: a, row: rb, near: a - adv < 2500, late: x.sec > (rb.dist - a) / (75 / 3.6) * 1.6 + 300 });
     }
     return out.sort((x, y) => x.at - y.at || x.row.dist - y.row.dist);
@@ -2461,9 +2522,9 @@ const HW = (() => {
     if (inTun && cx.est) add('tun', [I('tun'), T(' ' + (tun.name || 'トンネル'))], [T('出口まで '), T(km(tun.end - adv), 'g')]);
     /* 渋滞・規制は全部。近い・重いものは詳しく、その先は1件1面 */
     const hot = []; byRank(evs, adv).forEach((x, i) => {
-      const n0 = P.length, full = i < 5, head = [I(evIcon(x)), T(' ' + x.tag, KC[x.kind]), T('　' + farText(x, adv))], k = 'e' + x.kind + x.r + x.i, ex = lastExit(v, adv, x), both = [x.place, trimWords(x.words)].filter(Boolean).join('　');
+      const n0 = P.length, full = i < 5, head = [I(evIcon(x)), T(' ' + x.tag, KC[x.kind]), T('　' + farText(x, adv))], k = 'e' + x.kind + x.r + x.i, ex = lastExit(v, adv, x), both = [x.vague ? '向き不明' : '', x.place, trimWords(x.words)].filter(Boolean).join('　');
       if (both && Led.fits([T(both)], 0.72)) add(k, head, [T(both)], 5000);
-      else { if (x.place || !x.words.length) add(k, head, x.place ? [T(x.place)] : null, 4000); if (x.words.length && (full || !x.place)) add(k + 'w', head, [T(trimWords(x.words))]); }
+      else { if (x.place || !x.words.length) add(k, head, x.place ? [T(x.place)] : null, 4000); if ((x.words.length || x.vague) && (full || !x.place)) add(k + 'w', head, [T(trimWords([...(x.vague ? ['向き不明'] : []), ...x.words]))]); }
       if (ex) add(k + 'x', [T(x.tag, 'r'), T('の手前の出口')], [T(label(ex), 'g'), T('　' + km(ex.dist - adv))], 5000);
       if (/closed|jam|acc|tire/.test(x.kind) && x.a != null && x.a - adv < 60000 && hot.length < 3) hot.push(...P.slice(n0, n0 + 1), ...(ex ? P.slice(-1) : []));
     });
@@ -2530,11 +2591,11 @@ const HW = (() => {
   function announce(now, cx, evs) {
     if (!S.voice || (cx.mode !== 'live' && cx.mode !== 'sim')) return; const adv = cx.adv;
     for (const x of evs) {
-      if (x.a == null || rankOf(x, adv) > 1) continue; const d = x.a - adv, id = [x.r, x.d, x.i, x.kind].join('|'); if (d < 300) continue;
+      if (x.a == null || x.vague || rankOf(x, adv) > 1) continue; const d = x.a - adv, id = [x.r, x.d, x.i, x.kind].join('|'); if (d < 300) continue;
       const band = x.kind === 'closed' ? (d < 5000 ? 5 : d < 20000 ? 20 : 999) : d < 3000 ? 3 : d < 10000 ? 10 : 0; if (!band) continue;
       say(id + band, kmSay(d) + '先、' + x.tag.replace(/km\/h/, 'キロ').replace('km', 'キロ') + 'です。' + (x.words.length ? x.words.slice(0, 3).join('、') + '。' : ''));
     }
-    for (const c of camsOf(cx.view)) if (c.k !== 'm') { const d = c.d - adv; if (d > 500 && d < 2100) say('cam' + Math.round(c.d / 200), kmSay(d) + '先、オービスがあります。' + (c.sp ? '制限速度は' + c.sp + 'キロです。' : '速度に注意してください。')); }
+    for (const c of camsOf(cx.view)) if (c.k !== 'm' && !c.amb) { const d = c.d - adv; if (d > 500 && d < 2100) say('cam' + Math.round(c.d / 200), kmSay(d) + '先、オービスがあります。' + (c.sp ? '制限速度は' + c.sp + 'キロです。' : '速度に注意してください。')); }
     for (const r of cx.view.rows) {
       const d = r.dist - adv; if (d < 250) continue; if (d > 3300) break; const band = d < 1200 ? 1 : 3;
       if (r.goal) say('goal' + r.id + band, kmSay(d) + '先、行き先の' + sayName(r) + 'です。');
@@ -2556,7 +2617,7 @@ const HW = (() => {
     const v = cx.view, sp = v.spans.find(s => s.to - cx.adv > 0) || { name: v.name, ref: v.ref }, sh = $('shield'), rn = $('rname'), ud = $('ud');
     sh.hidden = !sp.ref; if (sh.textContent !== sp.ref) sh.textContent = sp.ref;
     const nm = sp.name || '高速道路'; if (rn._t !== nm + rn.clientWidth) { rn.style.fontSize = ''; rn.classList.remove('is-wrap'); rn.textContent = nm; if (rn.scrollWidth * 0.84 > rn.clientWidth) rn.textContent = shortRoad(nm); fit(rn, 0.6); rn._t = nm + rn.clientWidth; }
-    const r = v.rows.find(r => r.ud && r.dist - cx.adv > 0 && r.dist - cx.adv < 60000 && r.route === sp.name), u = r ? udText(r.ud, sp.name) : ''; ud.hidden = !u; if (ud.textContent !== u) ud.textContent = u;
+    const uc = udAt(v, cx.adv + 1), u = uc ? udText(uc, sp.name) : ''; ud.hidden = !u; if (ud.textContent !== u) ud.textContent = u;
   }
   function renderInfo(now, cx, tl, w) {
     const v = cx.view, adv = cx.adv, a = [], g = v.goal != null ? v.goal - adv : null, q = engine.at(v, adv);
@@ -2599,16 +2660,16 @@ const HW = (() => {
   }
   /* 1件の情報を札にする。「工事　追越車線規制」のように、原因とどの車線かまで書く。
      渋滞は、長さの札と、その原因・車線の札に分ける。s は幅が足りないときの短い形（車線を優先） */
-  const LANE = /車線|路肩|対面|交互|片側/;
+  const LANE = /車線|路肩|対面|交互|片側|走行規制|向き不明/;
   function evChips(s) {
-    const ws = s.words.filter(w => w !== s.tag), lane = ws.filter(w => LANE.test(w)), mk = (a, cls, n) => { const l = a.filter(w => LANE.test(w)); return { t: a.join(' '), s: (l.length ? [a[0], ...l.filter(w => w !== a[0])] : a.slice(0, 1)).join(' '), cls, n }; };
+    const ws = s.words.filter(w => w !== s.tag).concat(s.vague ? ['向き不明'] : []), lane = ws.filter(w => LANE.test(w)), mk = (a, cls, n) => { const l = a.filter(w => LANE.test(w)); return { t: a.join(' '), s: (l.length ? [a[0], ...l.filter(w => w !== a[0])] : a.slice(0, 1)).join(' '), cls, n }; };
     if (!s.isJam && !s.slow) return [mk([s.tag, ...ws], s.kind, 1)];
     const out = [{ t: s.tag, cls: s.kind, n: 1 }]; if (ws.length) { const w = ws.join(); out.push(mk([...ws.filter(x => !lane.includes(x)), ...lane], /事故|火災|逆走/.test(w) ? 'acc' : HAZ.test(w) ? 'haz' : 'reg', 0)); } return out;
   }
   /* 1区間の札。まったく同じ内容だけ「×2」とまとめる。トンネルは左の道路の絵と掲示板に出し、ここには出さない */
   function gapWords(evs, cams, adv) {
     const m = new Map(), put = w => { const k = w.cls + w.t, q = m.get(k); if (q) { q.c++; q.n += w.n; } else m.set(k, { ...w, c: 1 }); };
-    for (const s of byRank(evs, adv)) evChips(s).forEach(put); for (const x of cams) put({ t: camName(x) + (x.sp ? ' ' + x.sp + 'km/h' : ''), cls: 'cam', n: 1 });
+    for (const s of byRank(evs, adv)) evChips(s).forEach(put); for (const x of cams) put({ t: camName(x) + (x.sp ? ' ' + x.sp + 'km/h' : '') + (x.amb ? ' 向き不明' : ''), cls: 'cam', n: 1 });
     return [...m.values()].map(w => w.c > 1 ? { ...w, t: w.t + ' ×' + w.c, s: w.s && w.s + ' ×' + w.c } : w);
   }
   const evW = new Map(); let evG = null; if (document.fonts) document.fonts.addEventListener('loadingdone', () => { evW.clear(); evG = null; $('ahead')._n = 0; });
@@ -2748,7 +2809,7 @@ const HW = (() => {
   const liveNow = () => !!(trk && trk.view && !look);
   const optsOf = p => engine.startsAt(p).map(pos => ({ pos, ...engine.toward(pos, 120) })).filter(o => o.ic || o.jct || o.v.rows.length);
   const PTAG = t => t === 7 ? '出入口' : TI[t].label;
-  const dirText = o => (o.ud ? udText(o.ud, o.pos.road) + '　' : '') + (o.ic || o.jct || 'この先') + '方面';
+  const dirText = o => (udAt(o.v, 1) ? udText(udAt(o.v, 1), o.pos.road) + '　' : '') + (o.ic || o.jct || 'この先') + '方面';
   function shield(ref) { return el('span', 'shield', ref); }
   /* 出発する向きを選ぶボタン。その先60kmの状況も添える */
   function dirButton(o, p, now) {
@@ -2820,7 +2881,7 @@ const HW = (() => {
     /* 掲示板：近くの道の状況を交互に */
     const P = [], fresh = tfOn() && tfFresh(now);
     for (const n of (home.near || []).slice(0, 3)) for (const o of n.opts.slice(0, 2)) {
-      const way = ' ' + (o.ud ? udText(o.ud, o.pos.road) : (o.ic || o.jct) + '方面'); let l1 = [T(shortRoad(o.pos.road) + way, 'g')]; if (!fresh) continue; if (!Led.fits(l1) && o.pos.ref) l1 = [T(o.pos.ref + way, 'g')];
+      const way = ' ' + (udAt(o.v, 1) ? udText(udAt(o.v, 1), o.pos.road) : (o.ic || o.jct) + '方面'); let l1 = [T(shortRoad(o.pos.road) + way, 'g')]; if (!fresh) continue; if (!Led.fits(l1) && o.pos.ref) l1 = [T(o.pos.ref + way, 'g')];
       const e = byRank(placeTraffic(o.v).filter(x => x.a != null && x.a < 60000 && !minor(x)), 0)[0]; if (e) { const l2 = [T(e.tag, KC[e.kind]), T('　' + farText(e, 0))], l3 = e.words[0] ? [...l2, T('　' + e.words[0])] : l2; P.push({ k: n.p.name + o.pos.heading, l: [l1, Led.fits(l3) ? l3 : l2] }); } else if (prefsCovered(o.v)) P.push({ k: n.p.name + o.pos.heading, l: [l1, [T('60km先まで 規制なし')]] });
     }
     const seen = new Set(), Q = P.filter(p => { const s = JSON.stringify(p.l); if (seen.has(s)) return false; seen.add(s); return true; }).slice(0, 6);
@@ -2946,7 +3007,7 @@ const HW = (() => {
   /* ---------- 詳細 ---------- */
   function sheet(title) { const B = $('infoBody'); B.textContent = ''; $('infoTitle').textContent = title; return t => { const x = el('section'); if (t) x.append(el('h3', '', t)); B.append(x); return x; }; }
   function openInfo(r, back) {
-    const now = Date.now(), cx = engine && ctx(now); if (!r || !cx) return; const d = Math.max(0, r.dist - cx.adv), tl = timeline(cx, now), sec = sheet(label(r) + (isSA(r) && r.ud ? '（' + udText(r.ud, r.route) + '）' : '')), s = tl.sec(d), a = sec(''); if (back) { const b = el('button', 'btn btn--small', '一覧に戻る'); b.type = 'button'; b.onclick = back; a.append(b); }
+    const now = Date.now(), cx = engine && ctx(now); if (!r || !cx) return; const d = Math.max(0, r.dist - cx.adv), tl = timeline(cx, now), sec = sheet(label(r) + (isSA(r) && udOf(r) ? '（' + udText(udOf(r), r.route) + '）' : '')), s = tl.sec(d), a = sec(''); if (back) { const b = el('button', 'btn btn--small', '一覧に戻る'); b.type = 'button'; b.onclick = back; a.append(b); }
     a.append(el('p', 'status-line', 'あと ' + km(d) + '・' + mins(s) + '（' + hhmm(now + s * 1000) + '着の見込み）')); const w = wxFor(d, tl), c = crowdOf(r);
     if (w) a.append(el('p', 'status-line', '着く頃の天気：' + w.t + (Number.isFinite(w.temp) ? '　' + Math.round(w.temp) + '℃' : '')));
     if (c != null) { const l = el('div', 'line'); l.append(el('b', '', '駐車場'), crowdEl(c)); a.append(l); }
