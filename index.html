@@ -408,7 +408,7 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <p>高速道路の真下や真横の一般道を同じ向きに速く走っていると、高速道路にいると判断することがあります。</p>
       <p>掲示板の「◯◯→◯◯」の所要時間は、JARTICの値です。それ以外の所要時間と到着時刻は、これまでの速さに、交通情報の渋滞・混雑・速度規制を加味した目安です。渋滞の中の速さは仮定（高速道路で時速25km、都市高速で15km）なので、実際とは異なります。</p>
       <p>SA・PAの店や設備はOpenStreetMapに登録されているものだけで、載っていない店や閉店した店が残っていることがあります。表示は目安として使い、運転中は画面を注視・操作しないでください。</p>
-      <p class="fine">版：v23（2026-12-30）</p>
+      <p class="fine">版：v24（2026-12-30）</p>
     </div></details>
   </div>
 </dialog>
@@ -2341,10 +2341,10 @@ const HW = (() => {
         else if (jam && hd != null && Math.abs(rel(brg(head[0] - tail[0], head[1] - tail[1]))) < 60 && Math.abs(rel(brg(tail[0], tail[1]))) < 60) { x = tail[0]; y = tail[1]; d = Math.hypot(x, y); same = true; }
         const b = brg(x, y), r = hd == null || d < 30 ? null : rel(b), w = r == null ? 0 : Math.abs(r), lim = REACH[g.kind] || REACH.reg, fwd = hd == null || w <= 60 || inside; if (w > 120 && !inside && d >= 80) { out.behind++; continue; } if (d > (fwd ? lim[0] : lim[1]) && !inside) continue;
         const dir = inside ? 'この道' : d < 80 ? 'この付近' : hd == null ? COMP[Math.round(b / 45) % 8] : w <= 25 ? '前方' : w <= 70 ? (r > 0 ? '右前方' : '左前方') : r > 0 ? '右' : '左';
-        const score = inside ? 0 : d * (hd == null ? 1 : w <= 25 ? (same ? 0.5 : 0.7) : w <= 70 ? 0.9 : 1.4) * ({ closed: 0.8, acc: 0.8, jam: 0.8, slow: 1, tire: 1, haz: 1 }[g.kind] || 1.5);
-        out.push({ g, d, dir, inside, same, score, at: { x, y } });
+const near = inside ? 0 : best.d;                                    // 並べる順番は、いちばん近い所までの距離だけで決める
+        out.push({ g, d, dir, inside, same, near, at: { x, y } });
       }
-      return out.sort((a, b) => a.score - b.score);
+      return out.sort((a, b) => a.near - b.near);
     }
     const len = l => { let s = 0; for (let i = 1; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return s; };
     return { group, place, placeOf, blanks, gaps, roadKeys, lineKeys, meet, hits, hitsRev, trace, around, dedupe, roadName, wayWord, short, HAZ };
@@ -3055,8 +3055,8 @@ const HW = (() => {
   const entryShut = (p, o) => tfOn() && tfFresh(Date.now()) && tf.items.find(g => g.entry && g.closed && icKey(g.rampAt) === icKey(p.name) && TRF.meet(g.keys, roadKeys(o.pos.road)) && (g.both || sameWay(o.v, 1, g.d) !== false)) || null;
 
   /* ---------- 一般道路の電光掲示 ----------
-     高速道路の外を走っているとき、いる場所のまわりの渋滞・規制を、前方のものから近い順に、文字だけで出す。
-     中身はJARTICの言葉のまま。並べる順番だけに、いまの場所と進む向きを使う */
+     高速道路の外を走っているとき、いる場所のまわりの渋滞・規制を、現在地から近い順に、文字だけで出す（通り過ぎて後ろになったものは除く）。
+     中身はJARTICの言葉のまま。いまの場所は、並べる順番にだけ使う */
   const roadMemo = { key: '', list: null };
   function roadsNear(now) {
     const p = st.pos; if (demo || !engine || !tf.v || !tfOn() || !tfFresh(now) || !p || p.old || p.acc > 1500 || now - p.at > 6e5) return null;
@@ -3069,16 +3069,16 @@ const HW = (() => {
     const g = x.g, jam = g.isJam || g.slow, rest = [...new Set([...g.causes, ...g.regs])].filter(t => t !== g.tag && !(g.closed && /^(通行止|冬期閉鎖)$/.test(t)));
     return { what: g.tag, name: g.r + (g.d ? ' ' + g.d : ''), place: (jam ? '先頭 ' : '') + g.place, rest };
   }
-  /* 1件1面。重いもの・近いものは、面が多いときに途中でもう一度出す。car: 車の画面（2行目が長くても1面にまとめる） */
+  /* 1件1面。近い2件は、面が多いときに途中で何度も出す。いちばん近いものが500m以内なら、順番を待たずに出す。car: 車の画面（2行目が長くても1面にまとめる） */
   function roadPages(now, car) {
     const L = roadsNear(now); if (!L) return []; const P = [], hot = [];
     for (const x of L) {
       const k = 'g' + x.g.base + x.g.kind + x.g.tag, w = [I(evIcon(x.g)), T(' ' + x.what, KC[x.g.kind])], n = [T(x.name, 'g')], b = [T([x.place, ...x.rest].filter(Boolean).join('　'))], a = [...w, T('　'), ...n], n0 = P.length;
-      if (car || (Led.fits(a, 0.66) && Led.fits(b, 0.66))) P.push({ k, l: [a, b], ms: 5000 }); else P.push({ k, l: [w, n], ms: 3500 }, { k: k + 'p', l: [n, b], ms: 4000 });
-      if (hot.length < 2 && /closed|jam|acc|slow/.test(x.g.kind)) hot.push(P[n0]);
+      if (car || (Led.fits(a, 0.66) && Led.fits(b, 0.66))) P.push({ k, l: [a, b], ms: 5000 }); else P.push({ k, l: [w, n], ms: 3500 }, { k: k + 'p', l: [n, b], ms: 4000, sub: 1 });
+      if (x === L[0] && x.near < 500) P[n0].now = true; if (hot.length < 2) hot.push(P.slice(n0));
     }
     if (!P.length) return [{ k: 'gnone', l: [[T('周辺の一般道')], [T((roadMemo.behind ? '前方に' : '') + '渋滞・規制なし', 'g'), T('　' + hhmm(tf.time) + '現在')]] }];
-    const out = []; let n = 0; P.forEach((p, i) => { out.push(p); if ((i + 1) % 7 === 0 && P.length - i > 3) { n++; out.push(...hot.map(h => ({ ...h, k: h.k + '#' + n }))); } }); return out;
+    const out = []; let n = 0, c = 0; P.forEach((p, i) => { out.push(p); const e = P[i + 1]; if (e && e.sub) return; c++; if (c > 2 && (c - 2) % 4 === 0 && e) { n++; out.push(...hot.flat().map(h => ({ ...h, now: false, k: h.k + '#' + n }))); } }); return out;
   }
   /* 出発する向きを選ぶボタン。その先60kmの状況も添える */
   function dirButton(o, p, now) {
