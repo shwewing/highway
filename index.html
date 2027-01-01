@@ -60,7 +60,7 @@ button { cursor: pointer; }
 .rail__b { position: absolute; left: 4px; right: 4px; top: 0; bottom: 0; background: var(--road); border-radius: 5px; } .rail__i { position: absolute; inset: 0; border-radius: 5px; } .rail__w { position: absolute; pointer-events: none; border: 3px solid #fff; outline: 2px solid #14202a; border-radius: 5px; left: -3px; right: -3px; box-sizing: border-box; }
 .rl { position: absolute; left: 0; right: 0; } .rl--done { background: var(--panel-2); opacity: .55; } .rl--na { background: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / .28) 4px 7px); }
 .rl--jam { background: #ff3527; } .rl--slow { background: #ff9c14; } .rl--acc { background: #ff3527; border: 2px solid #fff; border-radius: 50%; } .rl--closed { background: repeating-linear-gradient(135deg, #ff3527 0 5px, #fff 5px 8px); }
-.rl--me { left: -5px; right: -4px; height: 0; } .rl--me::before { content: ""; position: absolute; left: 50%; top: -18px; margin-left: -9px; border: 9px solid transparent; border-top: 0; border-bottom: 17px solid #fff; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000); } .rail.is-down .rl--me::before { transform: rotate(180deg); }
+.rl--me { left: -5px; right: -4px; height: 0; } .rl--me::before { content: ""; position: absolute; left: 50%; top: -18px; margin-left: -9px; border: 9px solid transparent; border-top: 0; border-bottom: 17px solid #fff; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000); } .rail.is-down .rl--me::before { top: 1px; transform: rotate(180deg); }
 .rl--goal { top: 0; height: 9px; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 8px 8px; border-radius: 5px 5px 0 0; } .rail.is-down .rl--goal { top: auto; bottom: 0; border-radius: 0 0 5px 5px; }
 
 /* ---------- 路線と時刻 ---------- */
@@ -83,7 +83,6 @@ button { cursor: pointer; }
 /* ---------- 道路の一覧 ---------- */
 .board { grid-area: board; position: relative; container-type: size; min-height: 0; overflow: hidden; }
 .board__road { position: absolute; left: 0; top: 0; bottom: 0; width: var(--roadw); background: var(--road); border-radius: 0 0 6px 6px; box-shadow: inset 2.5px 0 0 -0.5px var(--lane), inset -2.5px 0 0 -0.5px var(--lane); }
-.board__road::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 34px; width: 3px; background: repeating-linear-gradient(to bottom, var(--lane) 0 13px, transparent 13px 27px); opacity: .85; }
 .board__car { position: absolute; z-index: 3; left: 0; bottom: 5px; width: var(--roadw); height: 30px; display: grid; place-items: center; pointer-events: none; }
 .board__car svg { height: 100%; filter: drop-shadow(0 0 2px rgb(0 0 0 / .6)); }
 .ahead { position: relative; list-style: none; margin: 0; padding: 0 0 38px; height: 100%; display: flex; flex-direction: column-reverse; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; --u: calc((100cqh - 53px - var(--evs, 0px)) / (var(--rows) + 1.05)); }
@@ -94,10 +93,14 @@ button { cursor: pointer; }
 .fac__dot { position: absolute; z-index: 2; left: calc(var(--roadw) / 2 - 9px); top: calc(var(--h) / 2 - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 3px solid #fff; }
 .is-next .fac__dot { left: calc(var(--roadw) / 2 - 12px); top: calc(var(--h) / 2 - 12px); width: 24px; height: 24px; }
 .fac__segs { position: absolute; z-index: 1; left: 3px; width: calc(var(--roadw) - 6px); top: calc(var(--h) / 2); height: calc(var(--h) * .5 + var(--e) + var(--p)); pointer-events: none; }
+/* 車線の破線は、一覧といっしょに動くように行の側に描く。継ぎ目は施設の丸の下に隠れる */
+.fac__segs, .fac:last-child::before, .ahead::after { background: repeating-linear-gradient(to bottom, var(--lane) 0 13px, transparent 13px 27px) center / 3px 100% no-repeat; } .fac:last-child::before { content: ""; position: absolute; left: 0; width: var(--roadw); top: 0; height: calc(var(--h) / 2); } .ahead::after { content: ""; flex: 1 0 0; width: var(--roadw); }
+.is-down .fac:last-child::before { top: auto; bottom: 0; }
 .sg { position: absolute; left: 0; right: 0; min-height: 9px; border-radius: 3px; }
 .sg--jam, .sg--acc { background: #e0261b; } .sg--slow, .sg--haz { background: #f08a00; } .sg--reg, .sg--tire { background: repeating-linear-gradient(135deg, #f7cf1f 0 7px, #23272a 7px 12px); }
 .sg--etc { opacity: .75; background: repeating-linear-gradient(135deg, #f7cf1f 0 4px, #23272a 4px 12px); }
 .sg--closed { background: repeating-linear-gradient(135deg, #e0261b 0 7px, #ffffff 7px 13px); }
+.sg.is-over { left: 9px; border-radius: 0 3px 3px 0; box-shadow: -1.5px 0 0 var(--road); } .sg--pin { z-index: 2; left: -2px; right: -2px; min-height: 8px; margin-bottom: -4px; background: var(--pc, #f7cf1f); box-shadow: 0 0 0 2px #fff; border-radius: 2px; } .sg--pin.pin--acc { --pc: #e0261b; } .sg--pin.pin--haz { --pc: #f08a00; } .sg--pin.pin--reg { --pc: #f7cf1f; box-shadow: 0 0 0 2px #23272a; }
 .sg--cam { z-index: 1; min-height: 8px; background: #7a5cf0; box-shadow: 0 0 0 2px #fff; } .sg--tun { left: 2px; right: 2px; border-radius: 2px; background: rgb(0 0 0 / .55); box-shadow: inset 4px 0 0 #8c989f, inset -4px 0 0 #8c989f; }
 .fac__b { position: relative; width: 100%; height: var(--h); display: grid; grid-template-columns: calc(clamp(60px, 15.5cqw, 104px) * var(--scale)) minmax(0, 1fr) auto auto; align-items: center; column-gap: clamp(7px, 1.7cqw, 18px); padding: 0 2px 0 0; border: 0; background: none; text-align: left; border-radius: 10px; }
 .fac__b:active { background: var(--panel); }
@@ -105,7 +108,7 @@ button { cursor: pointer; }
 .fac.is-next::after { display: none; }
 .ahead:not(.is-peek) .is-out > :is(.fac__b, .fac__ev) { visibility: hidden; }
 /* 画面の下へ進む並べ方：上下を入れ替える */
-.is-down .board__road { border-radius: 6px 6px 0 0; } .is-down .board__road::before { top: 34px; bottom: 0; } .is-down .board__car { bottom: auto; top: 5px; } .is-down .board__car svg { transform: rotate(180deg); }
+.is-down .board__road { border-radius: 6px 6px 0 0; } .is-down .board__car { bottom: auto; top: 5px; } .is-down .board__car svg { transform: rotate(180deg); }
 .is-down .ahead { flex-direction: column; padding: 38px 0 0; }
 .is-down .fac__b { margin-top: var(--e); } .is-down .is-next .fac__b { margin-top: calc(var(--e) + 8px); margin-bottom: 4px; }
 .is-down .fac__dot { top: calc(var(--e) + var(--h) / 2 - 9px); } .is-down .is-next .fac__dot { top: calc(var(--e) + var(--h) / 2 - 12px); }
@@ -166,6 +169,7 @@ button { cursor: pointer; }
 .brand.brand--m { min-width: 1.5em; height: 1.5em; padding: 0 .2em; display: inline-grid; place-items: center; line-height: 1; border-radius: .3em; font-size: 1.02em; letter-spacing: -.06em; } .fac:not(.is-next) .fac__s .brand--m { height: 1.3em; min-width: 1.3em; } .fac:not(.is-next) .fac__s .brand--m.is-cafe { width: 1.3em; } .brand.brand--m.is-cafe { border-radius: 50%; padding: 0; width: 1.5em; } .is-next .brand--m { box-shadow: 0 0 0 2px #fff; }
 .brand { flex: none; display: inline-block; white-space: nowrap; font-weight: 700; line-height: 1.2; padding: .06em .36em; border-radius: 4px; background: var(--panel-2); color: var(--ink); }
 .more { flex: none; opacity: .85; } .fac .more { display: none; }
+.nocrowd { color: var(--ink-3); } .lst__c .nocrowd { flex: none; }
 .crowd { flex: none; font-weight: 700; border-radius: 4px; padding: .1em .45em; line-height: 1.25; } .crowd.is-all.is-all { background: none; color: var(--ca); box-shadow: inset 0 0 0 2.5px var(--ca); } .is-next .crowd.is-all.is-all { background: #fff; } .crowd--0 { --ca: #0d7a43; } .crowd--1 { --ca: #a85b00; } .crowd--2, .crowd--3 { --ca: #c9241a; } :root[data-theme="dark"] :not(.is-next) .crowd--0 { --ca: #5fe39c; } :root[data-theme="dark"] :not(.is-next) .crowd--1 { --ca: #ffb04a; } :root[data-theme="dark"] :not(.is-next) :is(.crowd--2, .crowd--3) { --ca: #ff8075; }
 .crowd--0 { background: #14804a; color: #fff; } .crowd--1 { background: #ee8b00; color: #1b1000; } .crowd--2, .crowd--3 { background: #c9241a; color: #fff; }
 
@@ -192,7 +196,7 @@ button { cursor: pointer; }
 .spd__v { font: 700 calc(clamp(38px, min(10.4vw, 10.5vh), 62px) * min(var(--scale), 1.1))/.95 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; } .spd__v i { font: 600 .4em/1 var(--f-num); margin-left: .08em; color: var(--ink-2); } .spd.is-look .spd__v { font: 700 var(--fs)/1.2 var(--f-ja); }
 @media (max-width: 340px) { .dock { gap: 5px; } .dock .act { font-size: 18px; padding-inline: 5px; } .spd.is-look .spd__v { font-size: 20px; } }
 @media (max-width: 400px) { .spd__v i { display: none; } .dock { gap: 5px; } .act { min-width: 0; padding-inline: 4px; font-size: 20px; letter-spacing: -.03em; } .spd__t { font-size: 13px; letter-spacing: -.04em; } }
-.spd__s { font-size: max(18px, calc(var(--fs) * .78)); line-height: 1.1; color: var(--ink-2); white-space: nowrap; } .spd__s:empty { display: none; } .spd__t { font: 600 14px/1.1 var(--f-ja); letter-spacing: -.01em; } .spd__t.is-old { color: var(--warn); font-weight: 700; } .sheet--big p.pass { font-size: var(--fs); font-weight: 700; line-height: 1.35; }
+.spd__s { font-size: max(18px, calc(var(--fs) * .78)); line-height: 1.1; color: var(--ink-2); white-space: nowrap; } .spd__s:empty { display: none; } .spd__t { font: 600 14px/1.1 var(--f-ja); letter-spacing: -.01em; } .spd__t.is-old { color: var(--warn); font-weight: 700; } .sheet--big p.pass, .sheet--big p.trend { font-size: var(--fs); font-weight: 700; line-height: 1.35; }
 .act { flex: none; display: grid; justify-items: center; align-content: center; gap: 4px; min-width: calc(clamp(74px, 19vw, 108px)); min-height: 78px; padding: 6px 8px; border: 0; border-radius: 14px; background: var(--panel); font-weight: 700; font-size: clamp(21px, min(5.4vw, 5.4vh), 27px); line-height: 1.1; white-space: nowrap; } .act svg { width: 30px; height: 30px; }
 .act:active { background: var(--panel-2); } .act.is-on { background: var(--sign); color: #fff; } .act:disabled { opacity: .4; } #btnSave.is-saved { background: #ffd23d; color: #1b1600; } #btnSave.is-saved svg { fill: currentColor; }
 @media (min-aspect-ratio: 5/4) and (min-width: 640px) { .act { min-width: 0; } .spd__v { font-size: clamp(34px, min(10.5vh, 4.4vw), 62px); } }
@@ -428,7 +432,7 @@ pre { margin: 8px 0 0; padding: 10px 12px; max-height: 160px; overflow: auto; wh
       <p>高速道路の真下や真横の一般道を同じ向きに速く走っていると、高速道路にいると判断することがあります。</p>
       <p>「区間の所要時間」は、JARTICの値です。それ以外の所要時間と到着時刻は、これまでの速さに、交通情報の渋滞・混雑・速度規制を加味した目安です。渋滞の中の速さは仮定（高速道路で時速25km、都市高速で15km）なので、実際とは異なります。</p>
       <p>SA・PAの店や設備はOpenStreetMapに登録されているものだけで、載っていない店や閉店した店が残っていることがあります。表示は目安として使い、運転中は画面を注視・操作しないでください。</p>
-      <p class="fine">版：v29（2027-01-01）</p>
+      <p class="fine">版：v32（2027-01-01）</p>
     </div></details>
   </div>
 </dialog>
@@ -2021,13 +2025,22 @@ const HW = (() => {
     return a.length > 1 ? { ...a[0], s: a.map(x => x.s).reduce(inter), both: true } : null;              // 向きが分からないときは、上下どちらにもある店だけ
   }
   /* NEXCOの一覧に載っていないSA・PAの分。運営会社の公式サイトなどで調べて手で入れたもの（2027年1月1日時点）。一覧に載ったら、そちらを使う。
-     [名前, 道の名前, 店と設備]。上下線とも同じ内容 */
-  const HAND = [['湾岸長島', /伊勢湾岸|湾岸道/, [['conv', 'ファミリーマート', true], ['food', 'フードコート', false, '7:00~22:00'], ['food', 'ナガシマレストラン', false, '11:00~21:00'], ['shop', '売店（安永餅・三重のみやげ）', false, '7:00~22:00'], ['etc', '足湯', false, '8:00~20:00'], ['etc', 'ATM'], ['ev', 'EV充電']]]];
-  function handAt(r) { const h = !demo && HAND.find(x => x[0] === nk(r.name) && x[1].test(r.route || '')); return h ? { s: h[2].map(y => ({ k: y[0], name: y[1], h24: !!y[2], h: y[3] || '' })), c: 'H' } : null; }
+     [名前, 道の名前, 上下線に共通の店と設備, 上りだけ, 下りだけ] */
+  const HAND = [
+    ['湾岸長島', /伊勢湾岸|湾岸道/, [['conv', 'ファミリーマート', true], ['food', 'フードコート', false, '7:00~22:00'], ['food', 'ナガシマレストラン', false, '11:00~21:00'], ['shop', '売店（安永餅・三重のみやげ）', false, '7:00~22:00'], ['etc', '足湯', false, '8:00~20:00'], ['etc', 'ATM'], ['ev', 'EV充電']]],
+    ['刈谷', /伊勢湾岸|湾岸道/, [['conv', 'ファミリーマート', true], ['food', 'カフェ・ド・クリエ', false, '7:00~22:00'], ['food', 'ザ・めしや', false, '7:00~22:00'], ['food', 'ラーメン横綱', false, '7:00~22:00'], ['food', 'カーリーちゃんカレー', false, '8:00~21:00'], ['food', 'カツなり家', false, '8:00~21:00'], ['food', '鶏三和', false, '8:00~21:00'], ['food', 'フライディー', false, '8:00~21:00'], ['food', 'プレスト サルヴァトーレ クオモ', false, '平日 8:00~21:00 / 土日祝 8:00~22:00'], ['food', 'たこ焼きだるま', false, '8:00~21:00'], ['food', 'サーティワンアイスクリーム', false, '8:00~22:00'], ['shop', 'おみやげコーナー', false, '7:00~22:00'], ['shop', 'えびせんべいの里', false, '8:00~21:00'], ['shop', '虎屋ういろ', false, '8:00~21:00'], ['shop', 'ヤマサちくわ', false, '平日 8:00~22:00 / 土日祝 7:00~22:00'], ['shop', '産直市場おあしすファーム', false, '9:00~18:00'], ['etc', '天然温泉かきつばた', false, '平日 9:00~23:00 / 土日祝 7:00~23:00'], ['etc', '観覧車', false, '10:00~22:00'], ['etc', 'ATM'], ['ev', 'EV充電']],
+      [['food', '三州らーめん 葵', false, '10:00~22:00'], ['food', '和麺 かきつばた', false, '7:00~22:00'], ['food', 'ごはんや 於大処', false, '7:00~22:00'], ['food', 'DELA DELI', false, '7:00~22:00'], ['food', 'ハンバーグスタンド マンタン', false, '11:00~20:00'], ['food', 'アニマルキッチン', false, '9:00~18:00'], ['food', '奥三河茶寮', false, '9:00~18:00'], ['food', '蛸壱', false, '9:00~18:00'], ['shop', '売店（名鉄レストハウス）', false, '7:00~22:00']],
+      [['food', 'マクドナルド', false, '7:00~22:00'], ['food', '天丼てんや', false, '11:00~19:00'], ['food', '風来坊（持ち帰り）', false, '11:00~20:00'], ['food', 'ラーメンコーナー', false, '平日 10:00~21:00 / 土日祝 10:00~21:30'], ['food', 'きしめんコーナー', false, '平日 7:00~20:00 / 土日祝 7:00~20:30'], ['food', '丼・定食コーナー', false, '平日 9:00~20:00 / 土日祝 9:00~20:30'], ['shop', '売店（近鉄パークハウス）', false, '7:00~22:00']]],
+    ['美濃加茂', /東海環状/, [['food', 'フードコート（美濃 匠 麺や・ごはん処 俵屋）', false, '9:00~20:00'], ['food', '屋台村', false, '10:00~18:00'], ['shop', '売店（岐阜のみやげ）', false, '8:00~21:00'], ['etc', 'ぎふ清流里山公園（歩いて行けます）'], ['ev', 'EV充電']]],
+    ['川島', /東海北陸/, [], [['etc', 'コンビニ・飲食店は下り側（歩いて行けます）'], ['etc', 'オアシスパーク（歩いて行けます）']], [['conv', 'セブン-イレブン', true], ['food', 'かわしまファーマーズ', false, '7:00~22:30'], ['food', '馬喰一代（屋台）'], ['shop', '岐阜おみやげ 川島店'], ['etc', 'ATM', true], ['etc', 'オアシスパーク（歩いて行けます）']]],
+  ];
+  function handAt(r) { const h = !demo && HAND.find(x => x[0] === nk(r.name) && x[1].test(r.route || '')); if (!h) return null; const u = udOf(r), a = [...(h[2 + u] && u ? h[2 + u] : []), ...h[2]], od = ['conv', 'food', 'shop', 'ev', 'etc']; return { s: a.map(y => ({ k: y[0], name: y[1], h24: !!y[2], h: y[3] || '' })).sort((p, q) => od.indexOf(p.k) - od.indexOf(q.k)), c: 'H', both: !u && h.length > 3 }; }
   /* 店の一覧。公式の情報があればそれを使い、なければ地図データの登録 */
   function itemsOf(r) {
     const k = r.id + '|' + udOf(r) + '|' + r.route + '|' + demo; if (shopMemo.has(k)) return shopMemo.get(k);
-    let m = isSA(r) ? shopAt(r) : null; if (isSA(r) && !(m && m.s.length)) m = handAt(r); const v = m && m.s.length ? { list: [...m.s, ...r.items.filter(i => !['conv', 'food', 'shop'].includes(i.k) && !(m.c === 'H' && (i.k === 'ev' || m.s.some(y => y.name === i.name))))], src: m.c, both: m.both } : { list: r.items, src: '', both: false }; shopMemo.set(k, v); return v;
+    const real = y => y.k === 'conv' || y.k === 'food' || y.k === 'shop', same = (a, b) => a.replace(/コイン|急速|[\s・]/g, '') === b.replace(/コイン|急速|[\s・]/g, '');
+    let m = isSA(r) ? shopAt(r) : null; if (isSA(r) && !(m && m.s.some(real))) { const h = handAt(r); if (h && h.s.length) m = { ...h, s: [...h.s, ...(m ? m.s.filter(y => !h.s.some(z => same(z.name, y.name))) : [])] }; }
+    const v = m && m.s.length ? { list: [...m.s, ...r.items.filter(i => m.s.some(real) ? !real(i) && !m.s.some(y => (y.k === 'ev' && i.k === 'ev') || same(y.name, i.name)) : !m.s.some(y => same(y.name, i.name)))], src: m.c, both: m.both } : { list: r.items, src: '', both: false }; shopMemo.set(k, v); return v;
   }
   async function pullShops(manual) {
     const now = Date.now(); if (!S.gasUrl || shopBusy || demo || !shopReady) return ''; if (!manual && (!navigator.onLine || now - shops.got < 7 * 864e5 || now - shopTry < 36e5)) return ''; shopBusy = true; shopTry = now;
@@ -2235,6 +2248,8 @@ const HW = (() => {
     const lineKeys = q => { const r = roadKeys(q.name).slice(); if (!/高速/.test(q.name) && !q.refs.some(x => /^E/.test(x))) for (const x of q.refs) if (/^\d+$/.test(x)) r.push('N' + x); return r; };
     const meet = (a, b) => a.some(x => b.includes(x));
 
+    const spot = c => ACC.test(c) || HAZ.test(c);                                       // 事故・故障車・落下物のように、1か所で起きているもの
+
     /* ---------- まとめる ---------- */
     const metres = l => { let s = 0; for (let i = 1; i < l.length; i++) s += HW.distM(l[i - 1][1], l[i - 1][0], l[i][1], l[i][0]); return s; };
     const gap = (a, b) => a && b ? HW.distM(a[1], a[0], b[1], b[0]) : Infinity;
@@ -2257,7 +2272,7 @@ const HW = (() => {
         const J = by.get(g.base), full = g.closed && !g.regs.some(r => /(大型|車種|歩行|二輪|特殊).*通行止/.test(r)); if (!J || full) { out.push(g); continue; }
         const p = g.geo[0] && g.geo[0].l[0], near = J.map(j => { const L = j.geo.map(x => x.l); return { j, d: p ? Math.min(...L.map(l => gap(l[l.length - 1], p))) : 0, any: p ? Math.min(...L.flatMap(l => l.map(q => gap(q, p)))) : 0 }; }).sort((a, b) => a.d - b.d)[0];
         if ((J.length > 1 && !p) || (near.d > 3000 && near.any > 1500)) { out.push(g); continue; }
-        const t = near.j; for (const c of g.causes) if (!t.causes.includes(c)) t.causes.push(c); for (const r of g.regs) if (!t.regs.includes(r)) t.regs.push(r);
+        const t = near.j; if (g.causes.some(spot)) (t.spots = t.spots || []).push(...g.geo.map(x => x.l)); for (const c of g.causes) if (!t.causes.includes(c)) t.causes.push(c); for (const r of g.regs) if (!t.regs.includes(r)) t.regs.push(r);
       }
       return out.map(finish);
     }
@@ -2313,7 +2328,7 @@ const HW = (() => {
     function place(E, v, groups, o) {
       const at = new Map(v.path.map(p => [p.key, p.acc])), out = [], first = v.path[0] ? v.path[0].acc : 0, near = (d, g) => v.spans.some(s => s.to > d - 500 && s.from < d + 500 && meet(lineKeys({ name: s.all || s.name, refs: s.ref ? [s.ref] : [] }), g.keys));
       for (const g of groups) {
-        if (g.entry) continue; hits(E, g); const parts = [], dots = []; let lines = 0, link = 0;
+        if (g.entry) continue; hits(E, g); const parts = [], dots = [], pts = []; let lines = 0, link = 0;
         for (const x of g.hit) {
           if (x.n < 2) { dots.push(x); continue; } lines++; const c = trace(x, at); if (!c) continue; const q = verdict(E, g, x, c.q); if (q === false || (g.strict && q !== true)) continue;
           const over = c.b - c.a, cov = c.n / x.n; if (x.m < 150 ? q == null && cov < 1 : q == null ? cov < 0.6 : over < Math.min(300, x.m * 0.5) && cov < 0.6) continue;
@@ -2325,7 +2340,7 @@ const HW = (() => {
         /* 点は、同じ情報の線が道筋に乗っていれば同じ向き。線があるのに乗っていなければ反対車線や別の道のもの。点だけのときは言葉で確かめる */
         if (dots.length && !(lines && !parts.length)) for (const x of dots) {
           const c = x.h.filter(h => at.has(h.key)).map(h => ({ key: h.key, link: h.link, s: at.get(h.key) + h.off })).sort((p, q) => p.s - q.s)[0]; if (!c) continue; const q = verdict(E, g, x, [c]); if (q === false || (q == null && (g.strict || !lines))) continue;
-          if (!parts.length) { const w = g.both ? true : o.sameWay(v, c.s, g.d); if (w === false) continue; if (w == null) vague = g.d || '向き不明'; } else if (c.s < a - 3000 || c.s > b + 3000) continue; a = Math.min(a, c.s); b = Math.max(b, c.s);
+          if (!parts.length) { const w = g.both ? true : o.sameWay(v, c.s, g.d); if (w === false) continue; if (w == null) vague = g.d || '向き不明'; } else if (c.s < a - 3000 || c.s > b + 3000) continue; a = Math.min(a, c.s); b = Math.max(b, c.s); pts.push(c.s);
         }
         let ramp = g.ramp && !onLink, goal = false;
         if (ramp) {                                                              // 出口や連絡路は本線から外れているので、IC・JCTの名前で場所を決める
@@ -2340,9 +2355,17 @@ const HW = (() => {
           } else if (g.closed && !g.strict && v.spans.slice(0, 3).some(s => meet(roadKeys(s.all || s.name), g.keys))) { out.push({ ...g, a: null, b: null, vague: g.d }); continue; }
         }
         if (!(b > 0 && a < Infinity)) continue; const last = parts.reduce((p, q) => !p || q.b > p.b ? q : p, null);
-        out.push({ ...g, a, b, vague, parts, headOn: !parts.length || last.head, onLink, ...(ramp ? { kind: 'ramp', tag: g.off } : goal ? { tag: g.off, place: g.place + '出口' } : {}) });
+        out.push({ ...g, a, b, vague, parts, pins: ramp ? [] : pinsOf(E, g, at, a, b, pts), headOn: !parts.length || last.head, onLink, ...(ramp ? { kind: 'ramp', tag: g.off } : goal ? { tag: g.off, place: g.place + '出口' } : {}) });
       }
       return tidy(v, out, o).sort((x, y) => (x.a == null ? 1e9 : x.a) - (y.a == null ? 1e9 : y.a));
+    }
+    /* 道路の絵に線で示す場所。渋滞に付けた事故などはその地点、単独の情報は印の点か、短い範囲のまん中。範囲でしか分からないものは空 */
+    function pinsOf(E, g, at, a, b, pts) {
+      if (g.isJam || g.slow) {
+        if (!g.spots) return []; if (g.pinE !== E) { g.pinE = E; g.pinH = g.spots.map(l => E.hitsOf(l, false)); } const r = [];
+        for (const h of g.pinH) { const s = h.filter(x => at.has(x.key)).map(x => at.get(x.key) + x.off).filter(d => d > a - 3000 && d < b + 3000).sort((p, q) => p - q); if (s.length) r.push(s[s.length >> 1]); } return r.filter((d, i) => r.findIndex(q => Math.abs(q - d) < 200) === i);
+      }
+      if (g.kind === 'closed' || g.kind === 'tire') return []; const one = g.causes.some(spot); if (one && pts.length) return [pts[0]]; return b - a <= (one ? 2000 : 300) ? [(a + b) / 2] : [];
     }
     /* 分岐の情報は、同じ1件が行き先（◯◯方面・出口）ごとに分かれて届く。
        通る連絡路の分は、進む先に合うもの1件にする。通らない連絡路の分は、同じ場所・同じ内容を1件にまとめる */
@@ -2400,7 +2423,32 @@ const near = inside ? 0 : best.d;                                    // 並べ�
       return out.sort((a, b) => a.near - b.near);
     }
     const len = l => { let s = 0; for (let i = 1; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return s; };
-    return { group, place, placeOf, blanks, gaps, roadKeys, lineKeys, meet, hits, hitsRev, trace, around, dedupe, roadName, wayWord, short, HAZ };
+    /* ---------- 渋滞が伸びているか、縮んでいるか ----------
+       5分ごとの情報をためておき、15〜35分前と比べる。hist: [{ t, p: 取れていた府県, j: [[道, 向き, 場所, km, 緯度, 経度, 通過分, 区間]] }]
+       はっきり変わったときだけ { s: 1 増 / -1 減, from: 前の長さ, min0, ago: 何分前 } を返す。分からなければ null */
+    const near2 = (a, b) => HW.distM(a[4], a[5], b[4], b[5]) / 1000, sameLine = (a, b) => a[1] === b[1] && meet(a[0].split('/'), b[0].split('/'));
+    /* 前の渋滞を、いまのどの渋滞の続きかで割り振る。つながって1つになった分は足す */
+    function carry(prev, cur) {
+      const m = new Map(); for (const a of prev) { let hit = null, bd = Infinity; for (const c of cur) { if (!sameLine(a, c)) continue; const d = a[2] && a[2] === c[2] ? 0 : near2(a, c); if (d < bd && d <= Math.max(a[3], c[3]) + 1.5) { bd = d; hit = c; } } if (!hit) continue; const o = m.get(hit) || { km: 0, n: 0, min: 0, sec: '', src: [] }; o.src.push(a); o.km += a[3]; o.n++; o.min = a[6]; o.sec = a[7]; m.set(hit, o); } return m;
+    }
+    const judge = (c, o) => {
+      const d = c[3] - o.km, top = Math.max(c[3], o.km), t = o.n === 1 && c[6] && o.min && c[7] === o.sec ? c[6] - o.min : 0, tt = Math.max(c[6], o.min); if (d && t && Math.sign(d) !== Math.sign(t) && Math.abs(t) >= Math.max(5, tt * 0.2)) return 0;      // 長さと通過時間が逆なら決めない
+      if (Math.abs(d) >= 2 && Math.abs(d) >= top * 0.2) return Math.sign(d); if (Math.abs(d) >= 1 && Math.sign(d) === Math.sign(t) && Math.abs(t) >= Math.max(3, tt * 0.15)) return Math.sign(d);
+      return Math.abs(d) < 1 && Math.abs(t) >= Math.max(5, tt * 0.25) ? Math.sign(t) : 0;
+    };
+    function trend(hist, cur, prefOf) {
+      const now = cur.t, age = h => (now - h.t) / 6e4, ref = hist.filter(h => age(h) >= 13 && age(h) <= 36).sort((a, b) => Math.abs(age(a) - 20) - Math.abs(age(b) - 20)), out = new Map(); if (!ref.length) return out;
+      const mid = hist.filter(h => age(h) >= 4 && age(h) < 13).sort((a, b) => age(a) - age(b))[0], M = mid && carry(mid.j, cur.j);
+      for (const c of cur.j) {
+        const pf = prefOf(c), h = ref.find(h => !pf || h.p.includes(pf)); if (!h) continue; const K = carry(h.j, cur.j); let o = K.get(c), fresh = false;
+        if (o && cur.j.some(x => x !== c && !K.has(x) && sameLine(x, c) && o.src.some(a => near2(a, x) < a[3] + 1))) continue;      // 2つに分かれたときは決めない
+        if (!o) { if (!pf || c[3] < 2 || h.j.some(a => sameLine(a, c) && near2(a, c) < a[3] + 3)) continue; o = { km: 0, n: 0, min: 0, sec: '' }; fresh = true; }
+        const s = judge(c, o); if (!s) continue; const k = M && M.get(c); if (k && Math.sign(c[3] - k.km) === -s && Math.abs(c[3] - k.km) >= 1) continue;      // 直近で逆に動いていれば出さない
+        out.set(c, { s, from: o.km, min0: o.min, ago: Math.round(age(h)), fresh });
+      }
+      return out;
+    }
+    return { trend, group, place, placeOf, blanks, gaps, roadKeys, lineKeys, meet, hits, hitsRev, trace, around, dedupe, roadName, wayWord, short, HAZ, ACC };
   })();
 
   /* ---------- 店・ブランドの札 ---------- */
@@ -2501,7 +2549,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
       if (demo) changed = false; else if (j.same) { changed = !!tf.err || fresh; tf.err = ''; }
       else {
         learnDirs([...(j.times || []), ...(j.items || [])]); tf.items = groupTraffic(j.items); tf.blank = TRF.blanks(j.items); tf.time = tfTime(j.time); tf.stamp = j.time; tf.v = j.v || 0; tf.prefs = prefs; tf.part = j.errors || []; tf.err = ''; tf.times = (j.times || []).map(timeRow).filter(Boolean); tf.sapa = (j.sapa || []).filter(x => x.f != null).map(x => ({ k: icKey(x.n), d: x.d, f: x.f, r: x.r || '', rk: roadKey(x.r) })); tf.ver++;
-        tf.road = TRF.dedupe(TRF.group(j.road || [])); for (const g of tf.road) g.strict = true; tf.rprefs = tf.v ? road : []; tf.rpart = j.roadErrors || []; if (!tf.v) tf.next = now + 5 * 6e4;
+        tf.road = TRF.dedupe(TRF.group(j.road || [])); for (const g of tf.road) g.strict = true; tf.rprefs = tf.v ? road : []; tf.rpart = j.roadErrors || []; if (!tf.v) tf.next = now + 5 * 6e4; if (!demo) trendJams(prefs.filter(p => !tf.part.length || !partOf(p)));
       }
     } catch (e) { tf.err = e.name === 'AbortError' ? '時間切れ' : e.message || String(e); if (Date.now() >= tf.slimTil && prefs.length > 5) { tf.slimTil = Date.now() + 6e5; tf.needAt = 0; tf.next = Date.now() + 2e4; tf.asked = Date.now() + 14e3; } else { tf.next = Date.now() + 2 * 6e4; tf.asked = Date.now() + 6e4; } }
     finally { tf.busy = false; if (changed) render(); }
@@ -2528,6 +2576,23 @@ const near = inside ? 0 : best.d;                                    // 並べ�
       const n = (same ? 3 : 0) + (near ? 1 : 0) + (over ? 1.5 : 0); if (n >= 2.5 && (!best || n > best.n)) best = { n, p };
     } const p = best && best.p; passMemo.set(x, { ver: tf.passVer, v, p }); return p;
   }
+  /* ---------- 渋滞の増減 ----------
+     受け取った情報から渋滞だけを端末にためておき（45分ぶん）、少し前と比べる。通信は増やさない */
+  const JKEY = 'hw-sakiyomi.jams.v1', partOf = p => tf.part.length > 0;
+  function jamRow(g) {
+    const l = g.geo.filter(x => !x.slow && x.l.length).sort((a, b) => b.m - a.m)[0], q = l && l.l[l.l.length - 1], km = parseFloat(g.jam); if (!g.isJam || g.ramp || !(km > 0) || !q) return null; const d = dirCode(g.d), k = passKey(g.i);
+    const p = tf.pass.find(p => { const e = dirCode(p.d); return p.k === k && TRF.meet(p.keys, g.keys) && Math.abs(p.km - km) <= 1 && !(d && e && d.ax === e.ax && d.c !== e.c); }), m = p && /(?:(\d+)時間)?(?:(\d+)分)?/.exec(p.t);
+    return [g.keys.join('/'), d ? d.ax + '' + d.c : g.d, k, km, +q[1].toFixed(4), +q[0].toFixed(4), m ? (+m[1] || 0) * 60 + (+m[2] || 0) : 0, p ? p.s : ''];
+  }
+  function trendJams(prefs) {
+    if (!tf.time) return; let H = []; try { H = JSON.parse(localStorage.getItem(JKEY) || '[]'); } catch (e) { /* なし */ } if (!Array.isArray(H)) H = []; const L = tf.items.map(g => ({ g, r: jamRow(g) })).filter(x => x.r), cur = { t: tf.time, p: prefs, j: L.map(x => x.r) };
+    H = H.filter(h => h && Array.isArray(h.j) && Array.isArray(h.p) && Math.abs(tf.time - h.t) < 46 * 6e4); const T = TRF.trend(H.filter(h => h.t < tf.time), cur, r => HW.prefAt(r[4], r[5])); for (const x of L) x.g.trend = T.get(x.r) || null;
+    /* 同じ時点の情報を別の府県で取り直したときは、1つにまとめる */
+    const same = H.find(h => h.t === tf.time); if (same) { const has = new Set(cur.j.map(r => r.slice(0, 4).join())); cur.p = [...new Set([...cur.p, ...same.p])]; cur.j = cur.j.concat(same.j.filter(r => !has.has(r.slice(0, 4).join()))); }
+    H = H.filter(h => h.t !== tf.time).concat(cur).sort((a, b) => a.t - b.t).slice(-12); try { localStorage.setItem(JKEY, JSON.stringify(H)); } catch (e) { /* ためられなければ、増減は出ないだけ */ }
+  }
+  const jamMark = x => x.trend && x.isJam ? (x.trend.s > 0 ? '↑' : '↓') : '', jamTag = x => x.tag + (/^渋滞.*\d/.test(x.tag) ? jamMark(x) : '');
+  const trendText = x => { const t = x.trend; if (!t || !x.isJam) return ''; if (t.fresh) return t.ago + '分前にはなかった渋滞です'; const same = Math.abs(parseFloat(x.jam) - t.from) < 1; return same ? '通過時間が' + t.ago + '分前の' + t.min0 + '分より' + (t.s > 0 ? '長くなっています' : '短くなっています') : t.ago + '分前は' + +t.from.toFixed(1) + 'km。' + (t.s > 0 ? '伸びています' : '縮んでいます'); };
   const passText = p => '通過' + p.t;
   function passSpan(v, p) { const at = n => (v.rows.find(r => r.name && icKey(r.name) === n) || {}).dist, a = at(p.ka), b = at(p.kb), m = /(?:(\d+)時間)?(?:(\d+)分)?/.exec(p.t), sec = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 : 0; return a != null && b != null && b > a && sec ? { a, b, sec } : null; }
   const HAZ = TRF.HAZ, groupTraffic = TRF.group;
@@ -2634,9 +2699,16 @@ const near = inside ? 0 : best.d;                                    // 並べ�
     if (!isSA(r)) return null; if (demo) return { あおば: 1, こもれび: 0, ほたる: 2 }[r.name] ?? null;
     if (!tfFresh(Date.now())) return null; const s = crowdIn(tf.park, r); r.crowdAll = false; if (s != null) return s; const g = crowdIn(tf.sapa, r); r.crowdAll = g != null; return g;
   }
+  /* 満空の情報がないときの言葉。「情報がない」と「取れていない」を分ける。交通情報を使っていないときは何も出さない */
+  function noCrowd(r) {
+    if (demo || !tfOn() || !isSA(r)) return ''; if (!tfFresh(Date.now())) return tf.err ? '満空情報 取得できず' : '満空情報 取得中';
+    if ([...tf.park, ...tf.sapa].some(x => x.k === icKey(r.name) && !otherRoad(r.view, r.dist, x.r) && crowdWay(r, x) == null)) return '満空情報 上り下りを確認できず';
+    const q = engine.at(r.view, r.dist), p = HW.prefAt(q.lat, q.lon); return p && !tf.prefs.includes(p) && !tf.park.length ? '満空情報 取得中' : '満空情報なし';
+  }
+  const crowdWay = (r, x) => { const d = dirCode(x.d); return d && r.udx && d.ax < 2 ? d.c === r.udx : sameWay(r.view, r.dist, x.d); };
   function crowdIn(list, r) {
     if (!list.length) return null; const v = r.view, a = list.filter(x => x.k === icKey(r.name) && !otherRoad(v, r.dist, x.r)); if (!a.length) return null;
-    const w = x => { const d = dirCode(x.d); return d && r.udx && d.ax < 2 ? d.c === r.udx : sameWay(v, r.dist, x.d); }, hit = a.find(x => w(x) === true); if (hit) return hit.f; const un = a.filter(x => w(x) == null);
+    const w = x => crowdWay(r, x), hit = a.find(x => w(x) === true); if (hit) return hit.f; const un = a.filter(x => w(x) == null);
     return un.length > 1 && un.length === a.length && un.every(x => x.f === un[0].f) ? un[0].f : null;
   }
   /* JARTICの区間ごとの所要時間（公式）。「不定」は使わない */
@@ -2768,7 +2840,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
     for (const x of evs) {
       if (x.a == null || x.vague || rankOf(x, adv) > 1) continue; const d = x.a - adv, id = [x.r, x.d, x.i, x.kind].join('|'); if (d < 300) continue;
       const band = x.kind === 'closed' ? (d < 5000 ? 5 : d < 20000 ? 20 : 999) : d < 3000 ? 3 : d < 10000 ? 10 : 0; if (!band) continue;
-      say(id + band, kmSay(d) + '先、' + x.tag.replace(/km\/h/, 'キロ').replace('km', 'キロ') + 'です。' + (x.words.length ? x.words.slice(0, 3).join('、') + '。' : ''));
+      say(id + band, kmSay(d) + '先、' + x.tag.replace(/km\/h/, 'キロ').replace('km', 'キロ') + 'です。' + (jamMark(x) ? (x.trend.s > 0 ? '伸びています。' : '縮んでいます。') : '') + (x.words.length ? x.words.slice(0, 3).join('、') + '。' : ''));
     }
     for (const c of camsOf(cx.view)) if (c.k !== 'm' && !c.amb) { const d = c.d - adv; if (d > 500 && d < 2100) say('cam' + Math.round(c.d / 200), kmSay(d) + '先、オービスがあります。' + (c.sp ? '制限速度は' + c.sp + 'キロです。' : '速度に注意してください。')); }
     for (const r of cx.view.rows) {
@@ -2843,7 +2915,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
   function evChips(s, v) {
     const ws = s.words.filter(w => w !== s.tag).concat(s.vague ? ['向き不明'] : []), lane = ws.filter(w => LANE.test(w)), mk = (a, cls, n) => { const l = a.filter(w => LANE.test(w)); return { t: a.join(' '), a, s: (l.length ? [a[0], ...l.filter(w => w !== a[0])] : a.slice(0, 1)).join(' '), cls, n }; };
     if (!s.isJam && !s.slow) return [mk([s.tag, ...ws], s.kind, 1)];
-    const p = v && passOf(v, s), out = [p ? { t: s.tag + ' ' + passText(p), a: [s.tag, passText(p)], cls: s.kind, n: 1 } : { t: s.tag, cls: s.kind, n: 1 }]; if (ws.length) { const w = ws.join(); out.push(mk([...ws.filter(x => !lane.includes(x)), ...lane], /事故|火災|逆走/.test(w) ? 'acc' : HAZ.test(w) ? 'haz' : 'reg', 0)); } return out;
+    const p = v && passOf(v, s), tg = jamTag(s), out = [p ? { t: tg + ' ' + passText(p), a: [tg, passText(p)], cls: s.kind, n: 1 } : { t: tg, cls: s.kind, n: 1 }]; if (ws.length) { const w = ws.join(); out.push(mk([...ws.filter(x => !lane.includes(x)), ...lane], /事故|火災|逆走/.test(w) ? 'acc' : HAZ.test(w) ? 'haz' : 'reg', 0)); } return out;
   }
   /* 1区間の札。まったく同じ内容だけ「×2」とまとめる。トンネルは左の道路の絵と掲示板に出し、ここには出さない */
   function gapWords(evs, cams, adv, v) {
@@ -2871,6 +2943,11 @@ const near = inside ? 0 : best.d;                                    // 並べ�
     const from = cx.mode === 'look' ? -80 : 0, all = cx.view.rows.map(r => ({ r, d: r.dist - adv, types: r.types.filter(t => S.types[TI[t].key]) })).filter(x => x.d > from && (x.types.length || x.r.goal)).slice(0, 140);
     for (const x of all) if (!x.types.length) x.types = x.r.types;
     const shown = evs.filter(e => e.a != null && (e.kind !== 'etc' || (!e.odd && e.causes.length + e.regs.length > 0))), tuns = cx.view.tunnels.filter(t => t.len >= 300 && t.end > adv), cams = camsOf(cx.view).filter(c => c.d > adv), keep = new Set();
+    /* 道路の絵に塗るもの。下から、工事などの規制（虎柄）→混雑→渋滞→事故→通行止め。渋滞と重なる規制は、左の端だけ見せる。
+       事故・故障車・落下物や、ごく短い工事のように1か所に決まるものは、オービスと同じように線で示す */
+    const paint = [], pins = [], ZP = ['etc', 'reg', 'tire', 'slow', 'jam', 'haz', 'acc', 'closed'];
+    for (const s of shown) { if (s.kind === 'ramp') continue; const one = s.pins && s.pins.length; if (one) for (const d of s.pins) pins.push({ d, k: s.causes.some(c => TRF.ACC.test(c)) ? 'acc' : s.causes.some(c => HAZ.test(c)) ? 'haz' : 'reg' }); if (one && !s.isJam && !s.slow) { if (s.b - s.a > 600) paint.push({ a: s.a, b: s.b, k: 'reg' }); continue; } for (const q of /jam|slow/.test(s.kind) ? sectOf(s) : [s]) paint.push({ a: q.a, b: Math.max(q.b, q.a + 1), k: q.jam ? 'jam' : q.slow && s.kind !== 'acc' ? 'slow' : s.kind }); }
+    { const tig = paint.filter(q => /reg|etc|tire/.test(q.k)); for (const q of paint) q.over = /jam|slow|acc|haz/.test(q.k) && tig.some(t => t.a < q.b - 50 && t.b > q.a + 50); paint.sort((p, q) => ZP.indexOf(p.k) - ZP.indexOf(q.k)); }
     /* 施設と施設の間に出す札。札には専用の高さを取り、上下の行と重ねない */
     all.forEach((x, i) => {
       const d0 = i ? all[i - 1].d : 0, lo = i ? d0 - 300 : -Infinity, hi = i === all.length - 1 ? Infinity : x.d - 300;      // ICから始まる渋滞は、そのICの先に出す
@@ -2897,8 +2974,9 @@ const near = inside ? 0 : best.d;                                    // 並べ�
       /* 道路の上に、渋滞・規制・トンネルの区間を色で塗る */
       const d0 = i ? all[i - 1].d : 0, d1 = Math.max(x.d, d0 + 1), box = [], put = (a, b, cls) => { a = Math.max(a - adv, d0); b = Math.min(b - adv, d1); if (b <= a && !(a === b && a > d0)) return; const s = el('i', 'sg ' + cls), p = (a - d0) / (d1 - d0) * 100; s.style[S.flow === 'down' ? 'top' : 'bottom'] = Math.min(p, 96).toFixed(1) + '%'; s.style.height = Math.max(0, (b - a) / (d1 - d0) * 100).toFixed(1) + '%'; box.push(s); };
       for (const t of tuns) put(t.start, t.end, 'sg--tun');
+      for (const q of paint) if (q.b > adv + d0 && q.a < adv + d1) put(q.a, q.b, 'sg--' + q.k + (q.over ? ' is-over' : ''));
       for (const c of cams) put(c.d, c.d + 1, 'sg--cam');
-      for (const s of shown.slice().reverse()) if (s.kind !== 'ramp') for (const q of /jam|slow/.test(s.kind) ? sectOf(s) : [s]) put(q.a, Math.max(q.b, q.a + 1), 'sg--' + (q.jam ? 'jam' : q.slow && s.kind !== 'acc' ? 'slow' : s.kind));
+      for (const q of pins) put(q.d, q.d + 1, 'sg--pin pin--' + q.k);
       swap(li._g, box);
       /* 施設と施設の間に、情報の札を出す */
       const ls = packChips(x.words, evF(k), room), cut = ls.length > cap ? ls.splice(cap).flat().reduce((s, w) => s + (w.n ?? 1), 0) : 0; li._gap = { evs: x.evs, cams: x.cams, from: i ? label(all[i - 1].r) : '', to: label(r) };
@@ -3005,7 +3083,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
   function dirButton(o, p, now) {
     const b = el('button', 'dir'), t = el('span'), list = tfOn() && tfFresh(now) ? byRank(placeTraffic(o.v).filter(x => x.a != null && x.a < 60000 && !minor(x)), 0) : null; b.type = 'button';
     t.append(el('b', '', dirText(o)), el('small', '', shortRoad(o.pos.road) + (o.jct && o.ic ? '・' + o.jct + 'JCTまで ' + km((o.v.rows.find(r => r.name === o.jct && r.types.includes(3)) || { dist: 0 }).dist) : '')));
-    b.append(o.pos.ref ? shield(o.pos.ref) : el('span'), t, entryShut(p, o) ? el('span', 'ev ev--closed', '入口閉鎖') : list && list.length ? el('span', 'ev ev--' + list[0].kind, list[0].tag) : list && prefsCovered(o.v) ? (blankShare(o.v, 0, 60000) > 0.5 ? el('span', 'ev ev--etc', '情報なし') : el('span', 'ev ev--ok', '規制なし')) : svg(ICON.next));
+    b.append(o.pos.ref ? shield(o.pos.ref) : el('span'), t, entryShut(p, o) ? el('span', 'ev ev--closed', '入口閉鎖') : list && list.length ? el('span', 'ev ev--' + list[0].kind, jamTag(list[0])) : list && prefsCovered(o.v) ? (blankShare(o.v, 0, 60000) > 0.5 ? el('span', 'ev ev--etc', '情報なし') : el('span', 'ev ev--ok', '規制なし')) : svg(ICON.next));
     b.lastChild.style.width = list ? '' : '22px'; b._go = () => openLook(o.pos, placeLabel(p) + 'から ' + (o.ic || o.jct || 'この先') + '方面', p); return b;
   }
   const prefsCovered = v => { if (demo) return true; for (const p of prefsOn(v, 0, 60000)) if (!tf.prefs.includes(p)) return false; return !tf.part.length; };
@@ -3248,7 +3326,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
     const now = Date.now(), cx = engine && ctx(now); if (!r || !cx) return; if (r.forks.length && !isSA(r)) { openFork(r); return; } const d = Math.max(0, r.dist - cx.adv), tl = timeline(cx, now), sec = sheet(label(r) + (isSA(r) && udOf(r) ? '（' + udText(udOf(r), r.route) + '）' : '')), s = tl.sec(d), a = sec(''); if (back) { const b = el('button', 'btn btn--small', '一覧に戻る'); b.type = 'button'; b.onclick = back; a.append(b); }
     a.append(el('p', 'status-line', 'あと ' + km(d) + '・' + mins(s) + '（' + hhmm(now + s * 1000) + '着の見込み）')); const w = wxFor(d, tl), c = crowdOf(r);
     if (w) a.append(el('p', 'status-line', '着く頃の天気：' + w.t + (Number.isFinite(w.temp) ? '　' + Math.round(w.temp) + '℃' : '')));
-    if (c != null) { const l = el('div', 'line'); l.append(el('b', '', r.crowdAll ? '駐車場' : demo ? '駐車場' : '駐車場（小型車）'), crowdEl(c, r)); a.append(l); if (r.crowdAll) a.append(el('p', '', '小型車と大型車を合わせた全体の値です。小型車だけが混んでいることがあります。')); }
+    if (c != null) { const l = el('div', 'line'); l.append(el('b', '', r.crowdAll ? '駐車場' : demo ? '駐車場' : '駐車場（小型車）'), crowdEl(c, r)); a.append(l); if (r.crowdAll) a.append(el('p', '', '小型車と大型車を合わせた全体の値です。小型車だけが混んでいることがあります。')); } else if (noCrowd(r)) { const t = noCrowd(r); a.append(el('p', 'nocrowd', t + (/なし/.test(t) ? '（公式の一覧にない施設です）' : ''))); }
     { const x = exitBtn(r, cx); if (x) a.append(...x); }
     if (cx.mode === 'live' || cx.mode === 'hold') { const b = el('button', 'btn', 'いまここを通過した（位置を合わせる）'); b.type = 'button'; b.onclick = () => syncTo(r.dist, label(r)); a.append(b); }
     if (isSA(r)) {
@@ -3326,7 +3404,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
     const c = L.filter(x => x.cmp), ok = c.filter(x => !x.closed), min = ok.length ? Math.min(...ok.map(x => x.sec)) : 0; for (const x of L) { x.late = x.cmp && c.length > 1 && ok.length ? Math.round((x.sec - min) / 60) : null; x.best = x.late === 0 && !x.closed && c.every(y => y === x || y.closed || y.sec - x.sec >= 120); } return { L, on };
   }
   const EVN = x => ({ closed: 0, acc: 1, jam: 1, slow: 2, tire: 2, haz: 3 }[x.kind] ?? 4);
-  const forkEvs = L => [...L].sort((a, b) => EVN(a.x) - EVN(b.x) || a.d - b.d).map(({ x, v, d }) => { const p = passOf(v, x); return { t: x.tag + (p ? ' ' + passText(p) : ''), kind: x.kind, d }; });
+  const forkEvs = L => [...L].sort((a, b) => EVN(a.x) - EVN(b.x) || a.d - b.d).map(({ x, v, d }) => { const p = passOf(v, x); return { t: jamTag(x) + (p ? ' ' + passText(p) : ''), kind: x.kind, d }; });
   function forkNote(o, q, on, base) {                                            // 1つの行き先の下に出す行
     const w = q.w, a = [], ln = (c, ...x) => { const e = el('span', 'way__l' + (c ? ' ' + c : '')); e.append(...x); e.dataset.fit = '0.66'; a.push(e); };
     if (o.goal && !w.ok) ln('is-bad', '行き先へは行けません'); else if (q.cmp) { ln('', o.goal ? goalWord() === '行き先' ? '行き先まで' : '出口まで' : o.to + 'まで'); ln('is-time', el('b', '', mins(base + q.sec))); } else ln('', 'この先' + km(w.len));
@@ -3392,7 +3470,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
       x.append(el('i', '', f.u), el('small', '', hhmm(now + tl.sec(d) * 1000) + '着')); m.append(el('b', '', saLabel(r) || label(r)), c);
       if (fuel) { const q = priceOf(r); c.append(...stationNodes(q && q.x)); if (p) { e.append(String(p.y), el('i', '', '円')); if (min && +p.y === min && d <= 150000) e.append(el('small', '', 'いちばん安い')); } else c.append('価格は未取得'); }
       else {
-        const w = crowdOf(r); if (w != null) c.append(crowdEl(w, r)); if (r.flags & 1) { const q = el('span', 'amen'); q.innerHTML = ICON.fuel; q.title = '給油所あり'; c.append(q); }
+        const w = crowdOf(r); if (w != null) c.append(crowdEl(w, r)); else if (noCrowd(r)) c.append(el('span', 'nocrowd', noCrowd(r))); if (r.flags & 1) { const q = el('span', 'amen'); q.innerHTML = ICON.fuel; q.title = '給油所あり'; c.append(q); }
         c.append(...brandNodes(r, 8)); const fd = itemsOf(r).list.filter(i => i.k === 'food' && !CHAINS.some(x => x[0].test(i.name)) && !/^(レストラン|フードコート|軽食・フードコート|カフェ|テイクアウト|食堂)$/.test(i.name)); if (fd.length) m.append(el('span', 'lst__f', fd.slice(0, 4).map(i => i.name).join('、') + (fd.length > 4 ? ' など' : ''))); if (!itemsOf(r).list.length && w == null) c.append('店の登録なし');
       }
       b.append(x, m, e); b.onclick = () => openInfo(r, () => openList(kind)); s.append(b);
@@ -3400,7 +3478,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
     });
     if (a.length) s.append(el('p', '', demo ? '架空の情報です。' : fuel ? '価格はNEXCO3社の一覧の値です。' : '混雑は小型車の駐車場のもの（NEXCOのドラとら）です。「全体」と付いた所は、小型車の情報がなく、大型車と合わせた値（JARTIC）です。走行画面では枠だけの札になります。店は各社の公式サイト、載っていない所は地図データの登録です。')); showInfo();
   }
-  function evItem(x, cx) { const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--' + x.kind, x.tag), el('p', '', [x.note, x.road + ' ' + placeText(x)].filter(Boolean).join('　'))); const pt = passOf(cx.view, x); if (pt) r.append(el('p', 'pass', '通過時間 ' + pt.t + (pt.s ? '（' + pt.s + '）' : ''))); const ex = lastExit(cx.view, cx.adv, x); if (ex) { const q = el('p', ''); q.append('手前の出口：', el('b', '', label(ex) + '（' + km(ex.dist - cx.adv) + '）')); q.lastChild.style.font = 'inherit'; q.lastChild.style.fontWeight = 700; r.append(q); } if ([x.tag, ...x.words].includes('車線規制')) r.append(el('p', '', 'どの車線かは、元の情報に書かれていません。')); if (x.vague) r.append(el('p', '', '「' + x.vague + '」の情報です。向きは確認できていません。')); li.append(el('b', '', farText(x, cx.adv)), r); return li; }
+  function evItem(x, cx) { const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--' + x.kind, jamTag(x)), el('p', '', [x.note, x.road + ' ' + placeText(x)].filter(Boolean).join('　'))); const pt = passOf(cx.view, x); if (pt) r.append(el('p', 'pass', '通過時間 ' + pt.t + (pt.s ? '（' + pt.s + '）' : ''))); if (trendText(x)) r.append(el('p', 'trend', trendText(x))); const ex = lastExit(cx.view, cx.adv, x); if (ex) { const q = el('p', ''); q.append('手前の出口：', el('b', '', label(ex) + '（' + km(ex.dist - cx.adv) + '）')); q.lastChild.style.font = 'inherit'; q.lastChild.style.fontWeight = 700; r.append(q); } if ([x.tag, ...x.words].includes('車線規制')) r.append(el('p', '', 'どの車線かは、元の情報に書かれていません。')); if (x.vague) r.append(el('p', '', '「' + x.vague + '」の情報です。向きは確認できていません。')); li.append(el('b', '', farText(x, cx.adv)), r); return li; }
   /* 施設と施設の間の情報を、手前から順に全部 */
   const camItem = (c, cx) => { const li = el('li'), r = el('div'); r.append(el('span', 'ev ev--cam', camName(c)), el('p', '', [c.k === 'm' ? '過去に取締りのあった場所。いまいるとは限りません' : c.sys, c.sp ? '制限速度 ' + c.sp + 'km/h' : c.k ? '' : '制限速度の登録なし'].filter(Boolean).join('　') + (c.amb ? '　上り・下りどちら向きかは不明' : ''))); li.append(el('b', '', km(Math.max(0, c.d - cx.adv)) + '先'), r); return li; };
   function openGap(g) {
@@ -3417,7 +3495,7 @@ const near = inside ? 0 : best.d;                                    // 並べ�
     if (!fresh) s.append(el('p', 'status-line', '取得できていません。' + (tf.err ? '（' + tf.err + '）' : ''))); else if (!list.length) s.append(el('p', 'status-line', 'この先' + km(tfCover(cx)) + 'に、渋滞・規制の情報はありません。'));
     if (fresh && !demo) for (const x of blankOf(cx.view).filter(x => x.b > cx.adv && x.a - cx.adv < TF_MAX)) s.append(el('p', 'status-line', (shortRoad(x.road) || 'この道') + '（' + (x.a <= cx.adv ? 'この先' : km(x.a - cx.adv) + '先から') + km(x.b - Math.max(x.a, cx.adv)) + '）は、JARTICが「調整中」としていて、渋滞の情報がありません。'));
     const u = el('ul', 'evlist'); for (const x of list) { u.append(evItem(x, cx)); } if (list.length) s.append(u); const cov = tfCover(cx), end = cx.view.reach - cx.adv; if (fresh && !demo) s.append(el('p', 'status-line', cov >= end - 100 ? (cx.view.goal != null ? '行き先まで' : 'この先' + km(end) + 'まで') + '、全部確認しています。' : km(cov) + '先まで確認しています。その先は' + (tf.busy ? '取得中です。' : 'まだ取れていません。')));
-    if (tf.part.length && !demo) s.append(el('p', 'status-line', '取得できていない地域：' + tf.part.join('・'))); s.append(el('p', '', demo ? '架空の情報です。' : (tf.time ? hhmm(tf.time) + '時点の情報です（最後に確認した時刻 ' + hhmm(tf.checked || tf.time) + '）。' : '') + '出典：JARTIC（日本道路交通情報センター）。' + (tf.pass.length ? '渋滞の通過時間はiHighwayのもので、「区間を通り抜ける時間」です。' : '') + '実際と異なることがあります。'));
+    if (tf.part.length && !demo) s.append(el('p', 'status-line', '取得できていない地域：' + tf.part.join('・'))); s.append(el('p', '', demo ? '架空の情報です。' : (tf.time ? hhmm(tf.time) + '時点の情報です（最後に確認した時刻 ' + hhmm(tf.checked || tf.time) + '）。' : '') + '出典：JARTIC（日本道路交通情報センター）。' + (tf.pass.length ? '渋滞の通過時間はiHighwayのもので、「区間を通り抜ける時間」です。' : '') + (list.some(jamMark) ? '↑は伸びている、↓は縮んでいる渋滞です。この端末にためた15〜35分前の情報と比べた傾向で、着く頃の予測ではありません。' : '') + '実際と異なることがあります。'));
     camSec();
     const ts = officialTimes(cx); if (ts.length) { const q = sec('区間の所要時間'), l = el('ul', 'items'); for (const x of ts.slice(0, 8)) { const li = el('li'), w = el('div', 'line'); w.style.margin = 0; w.append(el('b', '', x.a + ' → ' + x.b), x.t); li.append(w); l.append(li); } q.append(l, el('p', '', demo ? '架空の値です。' : 'JARTICの値です。区間の始まりから終わりまでにかかる時間です。')); }
     showInfo();
